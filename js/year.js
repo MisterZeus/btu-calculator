@@ -41,7 +41,7 @@ export function year(s,kw=1,kv=1){
  const region=PLACE[s.place]??0,r=REGION[region],one=calc({...s,Ti:1,To:0},kw,kv),H=one.total,floor=one.area.floor,face=facing(s);
  const tau=H?MASS*floor/(3.6*H):1e6,a=1+tau/15,cool=4+tau/4,off=(24-s.hrs)/2; // off twice a day, for equal times
  const months=r.t.map((te,m)=>{
-  if(m>4&&m<9||!s.hrs)return 0; // SAP counts no heating from June to September
+  if(m>4&&m<9||!s.hrs||!H)return 0; // SAP counts no heating from June to September
   const gain=INSIDE*floor+WALLS.reduce((t,w)=>t+(one.wins[w]||0)*.9*.7*.77*GAIN[s.glass]*wallSun(region,m,face[w]),0);
   const used=ti=>{const L=H*(ti-te);if(L<=0)return 0;const g=gain/L;return Math.abs(g-1)<1e-9?a/(a+1):(1-g**a)/(1-g**(a+1))};
   const drop=Math.max(0,s.Ti-te-used(s.Ti)*gain/H),each=off>cool?drop*(off-cool/2)/24:.5*off*off*drop/(24*cool);

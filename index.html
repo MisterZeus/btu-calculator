@@ -31,6 +31,7 @@
   <link rel="modulepreload" href="js/heat.js">
   <link rel="modulepreload" href="js/room.js">
   <link rel="modulepreload" href="js/rooms.js">
+  <link rel="modulepreload" href="js/sizes.js">
   <link rel="modulepreload" href="js/year.js">
   <script data-goatcounter="https://greeky.goatcounter.com/count" async
     src="https://gc.zgo.at/count.v5.js"
@@ -65,6 +66,7 @@
  <div class="row"><span id="presets" class="row" role="group" aria-label="Examples"><button data-p="1930s semi, living room">1930s semi, living room</button><button data-p="Victorian terrace, front room">Victorian terrace, front room</button><button data-p="Top-floor bedroom">Top-floor bedroom</button><button data-p="New-build bedroom">New-build bedroom</button></span><button id="units" aria-pressed="false">Measure in feet</button></div>
  <div id="form">
   <fieldset><legend>Size and temperature</legend><div class="g">
+   <label class="w heat">Type of room<select id="kind"></select></label>
    <label><span>Length <i data-u="m"></i></span><input id="L" type="number" inputmode="decimal" step="any"></label>
    <label><span>Width <i data-u="m"></i></span><input id="W" type="number" inputmode="decimal" step="any"></label>
    <label><span>Ceiling height <i data-u="m"></i></span><input id="H" type="number" inputmode="decimal" step="any"></label>
@@ -98,7 +100,7 @@
    <label class="w">Glass<select id="glass"></select></label>
    <label class="w cool">Blinds or shutters in use<select id="shade"></select></label>
    <label class="w">Outside doors in this room<select id="doors"><option>0<option>1<option>2</select></label>
-  </div><p class="small dim after8">Give the total area for each wall, width × height. Count patio and glass doors as windows.</p></fieldset>
+  </div><p class="small dim after8">Tap to add each window, or type the total area, width × height. Small is about 0.6 × 0.9 m (2 × 3 ft), medium 1.2 × 1.2 m (4 × 4 ft), large 1.8 × 1.2 m (6 × 4 ft) and a patio door 1.8 × 2.1 m (6 × 7 ft).</p></fieldset>
   <fieldset><legend>Above, below and draughts</legend><div class="g">
    <label class="w">Above the ceiling<select id="ceil"></select></label>
    <label class="w">Below the floor<select id="floor"></select></label>
@@ -161,7 +163,8 @@
  <p>Use it to compare options, or to choose a heater or air conditioner. For a boiler or heat pump for the whole home, get a proper survey.</p>
  <details><summary>Heating</summary><div>
   <p>The heat lost through each surface is its area, times its U-value, times how much warmer it is inside than out. Warming the fresh air that leaks in is added on top.</p>
-  <p>Corners and joins leak a little extra. An unheated space, such as a hall or garage, is taken as halfway between the room and outdoors. Count a neighbour’s home as heated.</p>
+  <p>Corners and joins leak a little extra. An unheated space, such as a hall or garage, is taken as halfway between the room and outdoors. Count a neighbour’s home as heated. A room with no outside walls, no roof above and a heated room below is taken to have no draughts.</p>
+  <p>Choosing a type of room sets the temperature that heating installers plan for. You can change it.</p>
   <p>Sun, people and appliances aren’t counted, because a heater has to cope on a cold night without them.</p>
   <p>The likely range allows for walls 20% better or worse than expected, and draughts 40%. Real homes vary a lot. The extra for warming up a cold room is a rough figure.</p></div></details>
  <details><summary>Cost over a year</summary><div>
@@ -175,13 +178,14 @@
  <details><summary>Sources</summary><div><ul>
   <li>Walls and lofts: <a href="https://bregroup.com/documents/d/bre-group/rdsap_2012_9-93">RdSAP 2012</a>, by <abbr title="Building Research Establishment, which writes the government’s home energy methods">BRE</abbr>. <abbr title="Reduced Data SAP: the version of SAP used for homes that are already built">RdSAP</abbr> is what energy certificates are worked out with</li>
   <li>Glass and doors: <a href="https://bregroup.com/documents/d/bre-group/rdsap-10-specification-10-06-2025">RdSAP 10</a></li>
-  <li>Cold days, colder than all but about 1% of the year: <a href="https://heatloadcalculator.mcscertified.com/docs/reference-sources/design-conditions">MCS</a>, from <abbr title="Chartered Institution of Building Services Engineers">CIBSE</abbr> figures for the nearest of 14 weather stations. <abbr title="Microgeneration Certification Scheme">MCS</abbr> sets standards for heat pump installers</li>
+  <li>Cold days, colder than all but about 1% of the year: <a href="https://heatloadcalculator.mcscertified.com/docs/reference-sources/design-conditions">MCS</a>, from <abbr title="Chartered Institution of Building Services Engineers">CIBSE</abbr> figures for the nearest of 14 weather stations. <abbr title="Microgeneration Certification Scheme">MCS</abbr> sets standards for heat pump installers. Its usual room temperatures and draught-free inner rooms are used too</li>
   <li>Monthly weather and yearly cost: <a href="https://files.bregroup.com/SAP/SAP-2012_9-92.pdf">SAP 2012</a></li>
+  <li>Radiator sizes: <a href="https://www.stelrad.com/wp-content/uploads/2022/04/28968_Stelrad-HS_ClassicCompact_Web-1.pdf">Stelrad’s certified figures</a>. Other makes differ a little, so check the label</li>
   <li>Sunshine: the <abbr title="American Society of Heating, Refrigerating and Air-Conditioning Engineers">ASHRAE</abbr> <a href="https://bigladdersoftware.com/epx/docs/8-3/engineering-reference/climate-calculations.html">clear-sky model</a></li>
   <li>Blinds and shutters: <a href="https://files.bregroup.com/bre-co-uk-file-library-copy/filelibrary/SAP/2016/CONSP-14---Appendix-P---V1_0.pdf">SAP, table P3</a></li>
   <li>Air blown out by portable units: <a href="https://www.energy.gov/sites/prod/files/2014/05/f15/pac_tp_noda.pdf">US Department of Energy tests</a></li>
   <li>Building ages: <a href="https://www.gov.uk/government/statistics/council-tax-stock-of-properties-2026">Valuation Office council tax statistics, 2026</a>, matched to postcodes with the <abbr title="Office for National Statistics">ONS</abbr> <a href="https://geoportal.statistics.gov.uk/">postcode lookup</a></li></ul>
-  <p>These are typical figures rather than from one source: draughts, inner walls, insulated flat roofs, floors over garages, high-performance triple glass, and how efficient heaters and air conditioners are. Stone walls are taken to be 500 mm thick.</p>
+  <p>These are typical figures rather than from one source: draughts, inner walls, insulated flat roofs, floors over garages, high-performance triple glass, window sizes, the sizes air conditioners are sold in, and how efficient heaters and air conditioners are. Stone walls are taken to be 500 mm thick.</p>
   <p>Contains public sector information licensed under the <a href="https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/">Open Government Licence v3.0</a>. Contains <abbr title="Ordnance Survey">OS</abbr> data © Crown copyright and database right. Contains Royal Mail data © Royal Mail copyright and database right.</p></div></details>
 </section>
 

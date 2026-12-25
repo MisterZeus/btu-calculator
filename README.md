@@ -20,6 +20,7 @@ python3 -m http.server
 | `js/year.js` | A year's heating, month by month. No DOM |
 | `js/epc.js` | Reads a pasted energy certificate. No DOM |
 | `js/room.js` | Draws the cutaway room |
+| `js/sizes.js` | Radiator, air conditioner and window sizes. No DOM |
 | `js/file.js` | Everything entered, as a file. No DOM |
 | `js/rooms.js` | Rooms saved in the browser |
 | `js/main.js` | The controls and the results |

@@ -1,9 +1,10 @@
 // The controls and the results.
-import {OPT,CITIES,WS,BASE,EFF,WALLS,PRE,NAME,calc,upgrades} from './heat.js';
+import {OPT,CITIES,WS,BASE,EFF,WALLS,PRE,NAME,calc,upgrades,usual,inside} from './heat.js';
 import {parsePostcode,elsewhere,nearby} from './age.js';
 import {readEPC} from './epc.js';
 import {cool,coolUpgrades,COOLNAME,FACES,SHADES,EER,facing,turnFor} from './cool.js';
 import {year,MONTHS} from './year.js';
+import {radiator,nextSize,biggest,WINDOWS} from './sizes.js';
 import {pack,unpack} from './file.js';
 import {draw} from './room.js';
 import {roomOnly,upToDate,loadRooms,saveRooms} from './rooms.js';
@@ -44,14 +45,17 @@ function results(t,p,u){
  $('save').innerHTML=bars(u,p[0]?.[1]||1,t||1)||'<p>Nothing to show.</p>';
 }
 const parts=(p,names)=>Object.entries(p).filter(x=>x[1]>.5).sort((a,b)=>b[1]-a[1]).map(([k,v])=>[names[k],v]);
+// The next size sold, and why not to go far past it
+const acSize=(w,kind)=>{const b=Math.round(w*K/10)*10,n=nextSize(b,kind),k=x=>x.toLocaleString('en-GB');
+ return n?`${n===b?'That’s a common size':`The next common size up is ${k(n)}`}. Don’t go much bigger: it would cool too quickly to dry the air.`:`That’s more than the biggest common size, ${k(biggest(kind))}, so you may need two${kind==='hose'?', or a split unit':''}.`};
 function renderCool(){
  const s=S,r=cool(s),t=r.total,lo=cool(s,.8,.6,.7).total,hi=cool(s,1.2,1.4,1.2).total,hose=s.ac==='hose',size=hose?t+r.hose:t;
  results(t,parts(r.p,COOLNAME),coolUpgrades(s,t));
  $('sub').textContent=`${n0(t)} watts to keep it at ${s.Tc}°C on a sunny ${s.Th}°C day, at the worst time, around ${time(r.clock)}`;
  $('range').textContent=r.over?TOOBIG:`Likely between ${btu(lo)} and ${btu(hi)} BTU/h, as sun, walls and draughts vary.`;
  $('cost').innerHTML=boxes([
-  [btu(t)+' BTU/h',`Look for this size in a ${tip('split unit','Air conditioning in two parts: one on the wall inside, one outside, joined by pipes. It needs a professional to fit it')}. It cools the room without pulling in hot air.`],
-  [btu(t+r.hose)+' BTU/h',`Look for this size in a portable unit with one hose. It blows room air outside, so hot air leaks in to replace it. That takes ${btu(r.hose)} more.`],
+  [btu(t)+' BTU/h',`Look for this size in a ${tip('split unit','Air conditioning in two parts: one on the wall inside, one outside, joined by pipes. It needs a professional to fit it')}. It cools the room without pulling in hot air. ${acSize(t,'split')}`],
+  [btu(t+r.hose)+' BTU/h',`Look for this size in a portable unit with one hose. It blows room air outside, so hot air leaks in to replace it. That takes ${btu(r.hose)} more. ${acSize(t+r.hose,'hose')}`],
   [`${n0(size/1000/EER[s.ac]*s.pe)}p an hour`,`At the hottest time of day, with ${hose?'the portable unit':'the split unit'}, at ${s.pe}p per kWh. Most hours cost less.`]]);
  draw($('pic'),s,r);
 }
@@ -67,11 +71,13 @@ function renderHeat(){
  const s=S,r=calc(s),t=r.total,lo=calc(s,.8,.6).total,hi=calc(s,1.2,1.4).total;
  results(t,parts(r.p,NAME),t?upgrades(s):[]);
  $('sub').textContent=`${n0(t)} watts to keep it at ${s.Ti}°C when it’s ${s.To}°C outside`;
- $('range').textContent=r.over?TOOBIG:t?`Likely between ${btu(lo)} and ${btu(hi)} BTU/h, as walls and draughts vary.`:'No heating needed: it’s as warm outside as in.';
+ $('range').textContent=r.over?TOOBIG:t?`Likely between ${btu(lo)} and ${btu(hi)} BTU/h, as walls and draughts vary.`:inside(s)?'No heating needed: there’s a heated room on every side.':'No heating needed: it’s as warm outside as in.';
  const kwh=t/1000/EFF[s.src],per=kwh*s.price/100,mean=s.flow-5-s.Ti,f=mean>0?(mean/50)**1.3:0,up=12*r.area.floor*s.drop/s.warm;
+ const one=radiator(t,mean,'double'),thin=radiator(t,mean,'single',1),mm=x=>x.toLocaleString('en-GB');
  $('cost').innerHTML=boxes([
   ['£'+(per*s.hrs).toFixed(2)+' a day',`On a day this cold, for ${s.hrs} hours at ${s.price}p per kWh. That’s ${(per*100).toFixed(0)}p an hour.`],
   [f?btu(t/f)+' BTU/h':'Not possible',f?`Look for this size on a radiator’s label. Labels assume water 50°C hotter than the room, but yours is about ${n0(mean)}°C hotter.`:'The water is no warmer than the room.'],
+  ...(one?[[`${one.count>1?one.count+' radiators, ':''}600 × ${mm(one.mm)} mm`,`About the size of ${one.count>1?'each':'that'} radiator, height × length, with a ${tip('double panel','Two panels with fins between them. Sold as Type 22 or K2')}. ${thin?`With a ${tip('single panel','One panel with fins behind it. Slimmer, but gives less heat. Sold as Type 11 or K1')} it would be 600 × ${mm(thin.mm)} mm. `:''}Between sizes, go bigger: a radiator valve can turn it down.`]]:[]),
   [btu(t+up)+' BTU/h',`Enough to also warm the room up by ${s.drop}°C in ${s.warm} hours. That takes ${btu(up)} more than keeping it warm.`]
 ]);
  renderYear(s);
@@ -102,13 +108,20 @@ const show=()=>{ // write the state into the controls
  $('units').setAttribute('aria-pressed',S.ft);
 };
 const LIM={Tc:[16,30],Th:[20,45],people:[0,30],kit:[0,10000],pe:[0,500],L:[1,30],W:[1,30],H:[1.5,8],Ti:[5,30],To:[-30,30],gA:[0,100],gB:[0,100],gC:[0,100],gD:[0,100],Uw:[.05,5],price:[0,500],hrs:[0,24],drop:[0,20],warm:[.25,24]};
+// Moves the room to the usual temperature for its type, unless someone has chosen their own
+function setAge(age){
+ const own=S.Ti!==usual(S.kind,S.age);S.age=age;
+ if(!own){S.Ti=usual(S.kind,age);$('Ti').value=S.Ti;mark($('Ti'),false)}
+}
 function change(e){
  const k=e.target.id;if(/^f[A-D]$/.test(k)){S.turn=turnFor(k[1],e.target.value);return render()}
  if(!(k in BASE))return;
  let v=e.target.type==='checkbox'?e.target.checked:e.target.value;
  if(LIM[k]&&!(k==='Uw'&&v==='')){v=v===''?NaN:+v;if(S.ft)v/=LEN.includes(k)?FT:AREA.includes(k)?FT*FT:1;
   const bad=!(v>=LIM[k][0]&&v<=LIM[k][1]);mark(e.target,bad);if(bad)return}else if(k==='Uw')mark(e.target,false);
+ if(k==='age')setAge(v);
  S[k]=v;
+ if(k==='kind'&&usual(v,S.age)){S.Ti=usual(v,S.age);$('Ti').value=S.Ti;mark($('Ti'),false)}
  if(k==='city'&&v){S.place=v;S.To=CITIES[v][0];$('To').value=S.To;mark($('To'),false)}
  if(k==='To'){S.city='';$('city').value=''}
  if(k==='src'){S.price=v==='gas'?10.96:32.69;$('price').value=S.price;mark($('price'),false)}
@@ -130,6 +143,12 @@ const asRooms=list=>list.map(r=>({name:r.name,room:roomOnly({...BASE,...fit(r.ro
 // set up
 for(const k in OPT)$(k).innerHTML=OPT[k].map(([v,t])=>`<option value="${v}">${t}</option>`).join('');
 for(const w of WALLS)$('f'+w).innerHTML=FACES.map(([v,t])=>`<option value="${v}">${t}</option>`).join('');
+for(const w of WALLS){
+ const d=document.createElement('div');d.className='w add';d.setAttribute('role','group');d.setAttribute('aria-label',`Add a window to wall ${w}`);
+ d.innerHTML=WINDOWS.map(([n,a])=>`<button type="button" data-add="${a}">+ ${n}</button>`).join('')+`<button type="button" data-add="0" aria-label="Clear windows in wall ${w}">Clear</button>`;
+ d.onclick=e=>{const a=e.target.dataset.add,k='g'+w;if(!a)return;S[k]=+a?Math.min(LIM[k][1],Math.round((S[k]+ +a)*100)/100):0;show();render()};
+ $('win'+w).append(d);
+}
 document.querySelectorAll('.ws').forEach(e=>e.innerHTML=WS.map(([v,t])=>`<option value="${v}">${t}</option>`).join(''));
 $('presets').onclick=e=>{const k=e.target.dataset.p;if(k){S={...S,...roomOnly({...BASE,...PRE[k]})};show();render()}};
 document.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{S.mode=b.dataset.m;render()});
@@ -162,7 +181,7 @@ $('pcForm').onsubmit=async e=>{
  $('pcOut').innerHTML=`<p>${list[0].share<.5?'Homes near there are a mix of ages. ':''}Pick the one that looks right for yours:</p>`+
   list.map(x=>`<button type="button" data-age="${x.age}">${x.name[0].toUpperCase()+x.name.slice(1)}, ${n0(100*x.share)}% of homes</button>`).join('');
 };
-$('pcOut').onclick=e=>{const a=e.target.dataset.age;if(!a)return;S.age=a;S.wall='auto';show();render();
+$('pcOut').onclick=e=>{const a=e.target.dataset.age;if(!a)return;setAge(a);S.wall='auto';show();render();
  $('pcOut').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b===e.target))};
 $('toFile').onclick=()=>{
  const d=new Date(),p=x=>String(x).padStart(2,'0'),a=document.createElement('a'),url=URL.createObjectURL(new Blob([pack(S,rooms)],{type:'application/json'}));
