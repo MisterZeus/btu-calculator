@@ -4,6 +4,7 @@ import {parsePostcode,elsewhere,nearby} from './age.js';
 import {readEPC} from './epc.js';
 import {cool,coolUpgrades,COOLNAME,FACES,SHADES,EER,facing,turnFor} from './cool.js';
 import {year,MONTHS} from './year.js';
+import {pack,unpack} from './file.js';
 import {draw} from './room.js';
 import {roomOnly,upToDate,loadRooms,saveRooms} from './rooms.js';
 import {initAbbrTips} from './abbr-tips.js';
@@ -28,10 +29,17 @@ function render(){
  renderRooms();
  try{localStorage.setItem('room-heat',JSON.stringify(S))}catch{}
 }
+// Tells a screen reader the answer once typing stops, rather than at every key
+let wait,quiet=true;
+function announce(){
+ clearTimeout(wait);if(quiet){quiet=false;return}
+ wait=setTimeout(()=>$('said').textContent=$('dock').textContent.split(' · ')[0],900);
+}
+const tip=(t,x)=>`<abbr tabindex="0" title="${x}">${t}</abbr>`;
 const boxes=a=>a.map(([a,b])=>`<div><strong>${a}</strong>${b}</div>`).join('');
 const TOOBIG='The windows and doors don’t fit in the outside walls, so they’ve been made smaller. Check their size, or which walls are outside.';
 function results(t,p,u){
- $('big').innerHTML=btu(t)+'<small>BTU/h</small>';$('dock').textContent=`${S.mode==='cool'?'Cooling':'Heating'}: ${btu(t)} BTU/h · ${n0(t)} W`;
+ $('bigN').textContent=btu(t);announce();$('dock').textContent=`${S.mode==='cool'?'Cooling':'Heating'}: ${btu(t)} BTU/h · ${n0(t)} W`;
  $('loss').innerHTML=bars(p,p[0]?.[1]||1,t||1)||'<p>Nothing to show.</p>';
  $('save').innerHTML=bars(u,p[0]?.[1]||1,t||1)||'<p>Nothing to show.</p>';
 }
@@ -39,12 +47,12 @@ const parts=(p,names)=>Object.entries(p).filter(x=>x[1]>.5).sort((a,b)=>b[1]-a[1
 function renderCool(){
  const s=S,r=cool(s),t=r.total,lo=cool(s,.8,.6,.7).total,hi=cool(s,1.2,1.4,1.2).total,hose=s.ac==='hose',size=hose?t+r.hose:t;
  results(t,parts(r.p,COOLNAME),coolUpgrades(s,t));
- $('sub').textContent=`${n0(t)} watts to hold ${s.Tc}°C on a sunny ${s.Th}°C day, at its worst around ${time(r.clock)}`;
+ $('sub').textContent=`${n0(t)} watts to keep it at ${s.Tc}°C on a sunny ${s.Th}°C day, at the worst time, around ${time(r.clock)}`;
  $('range').textContent=r.over?TOOBIG:`Likely between ${btu(lo)} and ${btu(hi)} BTU/h, as sun, walls and draughts vary.`;
  $('cost').innerHTML=boxes([
-  [btu(t)+' BTU/h','Size of a fixed split unit to look for. Its fan stays outside, so it doesn’t pull hot air in.'],
-  [btu(t+r.hose)+' BTU/h',`Size of a one-hose portable for the same job. It blows about 450 m³ of air an hour outside, and hot air comes in to replace it: ${btu(r.hose)} extra.`],
-  [`${n0(size/1000/EER[s.ac]*s.pe)}p an hour`,`At the hottest time of day, with ${hose?'the portable':'the split unit'} at ${s.pe}p per kWh. Most hours cost less.`]]);
+  [btu(t)+' BTU/h',`Look for this size in a ${tip('split unit','Air conditioning in two parts: one on the wall inside, one outside, joined by pipes. It needs a professional to fit it')}. It cools the room without pulling in hot air.`],
+  [btu(t+r.hose)+' BTU/h',`Look for this size in a portable unit with one hose. It blows room air outside, so hot air leaks in to replace it. That takes ${btu(r.hose)} more.`],
+  [`${n0(size/1000/EER[s.ac]*s.pe)}p an hour`,`At the hottest time of day, with ${hose?'the portable unit':'the split unit'}, at ${s.pe}p per kWh. Most hours cost less.`]]);
  draw($('pic'),s,r);
 }
 function renderRooms(){
@@ -53,18 +61,18 @@ function renderRooms(){
   const li=document.createElement('li'),b=document.createElement('b'),v=document.createElement('span');b.textContent=r.name;v.textContent=`${btu(w[i])} BTU/h`;li.append(b,v);
   for(const[t,k]of[['Open','open'],['Remove','drop']]){const x=document.createElement('button');x.type='button';x.textContent=t;x.dataset[k]=i;x.setAttribute('aria-label',`${t} ${r.name}`);li.append(x)}
   return li}));
- $('roomSum').textContent=!rooms.length?'':c?`Together: up to ${btu(sum)} BTU/h (${(sum/1000).toFixed(1)} kW). Rooms facing different ways peak at different times, so the real total is usually lower.`:`Together: ${btu(sum)} BTU/h, or ${(sum/1000).toFixed(1)} kW, at ${S.To}°C outside. Heating them all costs about £${n0(rooms.reduce((t,r)=>t+year({...S,...r.room}).cost,0))} a year.`;
+ $('roomSum').textContent=!rooms.length?'':c?`Together: up to ${btu(sum)} BTU/h (${(sum/1000).toFixed(1)} kW). It’s usually less, as rooms get hottest at different times.`:`Together: ${btu(sum)} BTU/h, or ${(sum/1000).toFixed(1)} kW, at ${S.To}°C outside. Heating them all costs about £${n0(rooms.reduce((t,r)=>t+year({...S,...r.room}).cost,0))} a year.`;
 }
 function renderHeat(){
  const s=S,r=calc(s),t=r.total,lo=calc(s,.8,.6).total,hi=calc(s,1.2,1.4).total;
  results(t,parts(r.p,NAME),t?upgrades(s):[]);
- $('sub').textContent=`${n0(t)} watts to hold ${s.Ti}°C when it’s ${s.To}°C outside`;
+ $('sub').textContent=`${n0(t)} watts to keep it at ${s.Ti}°C when it’s ${s.To}°C outside`;
  $('range').textContent=r.over?TOOBIG:t?`Likely between ${btu(lo)} and ${btu(hi)} BTU/h, as walls and draughts vary.`:'No heating needed: it’s as warm outside as in.';
  const kwh=t/1000/EFF[s.src],per=kwh*s.price/100,mean=s.flow-5-s.Ti,f=mean>0?(mean/50)**1.3:0,up=12*r.area.floor*s.drop/s.warm;
  $('cost').innerHTML=boxes([
   ['£'+(per*s.hrs).toFixed(2)+' a day',`On a day this cold, for ${s.hrs} hours at ${s.price}p per kWh. That’s ${(per*100).toFixed(0)}p an hour.`],
-  [f?btu(t/f)+' BTU/h':'Not possible',f?`Radiator size to look for in a shop. Labels assume water 50°C hotter than the room; yours averages ${n0(mean)}°C hotter.`:'The water is no warmer than the room.'],
-  [btu(t+up)+' BTU/h',`Heater output to also warm the room by ${s.drop}°C in ${s.warm} hours. That’s ${btu(up)} on top of holding steady.`]
+  [f?btu(t/f)+' BTU/h':'Not possible',f?`Look for this size on a radiator’s label. Labels assume water 50°C hotter than the room, but yours is about ${n0(mean)}°C hotter.`:'The water is no warmer than the room.'],
+  [btu(t+up)+' BTU/h',`Enough to also warm the room up by ${s.drop}°C in ${s.warm} hours. That takes ${btu(up)} more than keeping it warm.`]
 ]);
  renderYear(s);
  draw($('pic'),s,r);
@@ -77,8 +85,17 @@ function renderYear(s){
  const u=y.cost?upgrades(s,x=>year(x).cost).filter(x=>x[1]>=1).slice(0,6):[];
  $('yearSave').innerHTML=rows(u,u[0]?.[1]||1,x=>pound(x)+' a year')||'<p>Nothing would save as much as £1 a year.</p>';
 }
+// Marks a number that can't be right, and says what would be
+function mark(e,bad){
+ const k=e.id,id=k+'-e';let m=$(id);
+ e.setAttribute('aria-invalid',bad);
+ if(!bad){m?.remove();e.removeAttribute('aria-describedby');return}
+ if(!m){m=document.createElement('span');m.id=id;m.className='err';e.after(m);e.setAttribute('aria-describedby',id)}
+ const by=!S.ft?1:LEN.includes(k)?FT:AREA.includes(k)?FT*FT:1,[a,b]=LIM[k].map(x=>+(x*by).toFixed(1));
+ m.textContent=`Enter a number from ${a} to ${b}. Using the last one that worked.`;
+}
 const show=()=>{ // write the state into the controls
- for(const k in BASE){const e=$(k);if(!e)continue;e.removeAttribute('aria-invalid');
+ for(const k in BASE){const e=$(k);if(!e)continue;if(LIM[k])mark(e,false);
   if(e.type==='checkbox')e.checked=S[k];
   else e.value=S.ft&&LEN.includes(k)?+(S[k]*FT).toFixed(2):S.ft&&AREA.includes(k)?+(S[k]*FT*FT).toFixed(1):S[k]}
  document.querySelectorAll('[data-u]').forEach(e=>e.textContent=`(${S.ft?e.dataset.u.replace('m','ft'):e.dataset.u})`);
@@ -90,20 +107,30 @@ function change(e){
  if(!(k in BASE))return;
  let v=e.target.type==='checkbox'?e.target.checked:e.target.value;
  if(LIM[k]&&!(k==='Uw'&&v==='')){v=v===''?NaN:+v;if(S.ft)v/=LEN.includes(k)?FT:AREA.includes(k)?FT*FT:1;
-  const bad=!(v>=LIM[k][0]&&v<=LIM[k][1]);e.target.setAttribute('aria-invalid',bad);if(bad)return}
+  const bad=!(v>=LIM[k][0]&&v<=LIM[k][1]);mark(e.target,bad);if(bad)return}else if(k==='Uw')mark(e.target,false);
  S[k]=v;
- if(k==='city'&&v){S.place=v;S.To=CITIES[v][0];$('To').value=S.To;$('To').removeAttribute('aria-invalid')}
+ if(k==='city'&&v){S.place=v;S.To=CITIES[v][0];$('To').value=S.To;mark($('To'),false)}
  if(k==='To'){S.city='';$('city').value=''}
- if(k==='src'){S.price=v==='gas'?10.96:32.69;$('price').value=S.price;$('price').removeAttribute('aria-invalid')}
+ if(k==='src'){S.price=v==='gas'?10.96:32.69;$('price').value=S.price;mark($('price'),false)}
  render();
 }
-// Only settings this version knows, of the right kind, are taken from storage
-function fit(o){o=upToDate(o);const r={};for(const k in BASE)if(typeof o[k]===typeof BASE[k]||k==='Uw'&&typeof o[k]==='number')r[k]=o[k];if(r.city&&!CITIES[r.city])r.city='';return r}
+// Takes only settings this version knows, of the right kind and in range, from storage or a file
+const PICK={mode:['heat','cool'],turn:FACES.map(x=>x[0]),doors:['0','1','2'],flow:['75','65','55','45'],place:['',...Object.keys(CITIES)]};
+for(const w of WALLS)PICK['w'+w]=WS.map(x=>x[0]);
+for(const k in OPT)PICK[k]=OPT[k].map(x=>String(x[0]));
+function fit(o){
+ o=upToDate(o);const r={};
+ for(const k in BASE){const v=o[k];
+  if(k==='Uw'&&v===''||(LIM[k]?Number.isFinite(v)&&v>=LIM[k][0]&&v<=LIM[k][1]:PICK[k]?PICK[k].includes(v):typeof v===typeof BASE[k]))r[k]=v}
+ return r;
+}
+// Everything a saved copy holds, with the usual setting for anything missing
+const restore=o=>({...BASE,city:'',place:CITIES[o.city]?o.city:'',...fit(o)});
+const asRooms=list=>list.map(r=>({name:r.name,room:roomOnly({...BASE,...fit(r.room)})}));
 // set up
 for(const k in OPT)$(k).innerHTML=OPT[k].map(([v,t])=>`<option value="${v}">${t}</option>`).join('');
 for(const w of WALLS)$('f'+w).innerHTML=FACES.map(([v,t])=>`<option value="${v}">${t}</option>`).join('');
 document.querySelectorAll('.ws').forEach(e=>e.innerHTML=WS.map(([v,t])=>`<option value="${v}">${t}</option>`).join(''));
-$('presets').innerHTML=Object.keys(PRE).map(k=>`<button data-p="${k}">${k}</button>`).join('');
 $('presets').onclick=e=>{const k=e.target.dataset.p;if(k){S={...S,...roomOnly({...BASE,...PRE[k]})};show();render()}};
 document.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{S.mode=b.dataset.m;render()});
 $('roomForm').onsubmit=e=>{
@@ -115,18 +142,18 @@ $('roomForm').onsubmit=e=>{
 };
 $('rooms').onclick=e=>{
  const{open,drop}=e.target.dataset;
- if(drop){const[r]=rooms.splice(+drop,1);saveRooms(rooms);$('roomSaid').textContent=`Removed ${r.name}.`;renderRooms()}
- if(open){const r=rooms[+open];S={...S,...fit(r.room)};$('roomName').value=r.name;show();render();$('top').scrollIntoView()}
+ if(drop){const[r]=rooms.splice(+drop,1);saveRooms(rooms);$('roomSaid').textContent=`Removed ${r.name}.`;renderRooms();($('rooms').querySelector(`[data-drop="${Math.min(+drop,rooms.length-1)}"]`)||$('roomName')).focus()}
+ if(open){const r=rooms[+open];S={...S,...fit(r.room)};$('roomName').value=r.name;show();render();$('top').scrollIntoView();$('title').focus({preventScroll:true})}
 };
 $('units').onclick=()=>{S.ft=!S.ft;show();render()};
 $('pic').onclick=e=>{const w=e.target.dataset.w;if(w){const i=WS.findIndex(x=>x[0]===S['w'+w]);S['w'+w]=WS[(i+1)%3][0];show();render()}};
 $('read').onclick=()=>{const{o,said}=readEPC($('epc').value,S);S={...S,...o};show();render();
- $('epcOut').textContent=said.length?'Read '+said.join('; ')+'. Set the building age yourself, as certificates don’t show it.':'No wall, roof, floor or window descriptions found in that text.'};
+ $('epcOut').textContent=said.length?'Read '+said.join('; ')+'. Choose when it was built yourself, as certificates don’t say.':'That text doesn’t seem to describe any walls, roof, floor or windows.'};
 $('pcForm').onsubmit=async e=>{
  e.preventDefault();
  const say=t=>$('pcOut').textContent=t,pc=parsePostcode($('pc').value);
  if(!pc)return say('Enter a full postcode, such as M20 2AB.');
- const far=elsewhere(pc.out);if(far)return say(`There are no building ages for ${far}: the records cover England and Wales.`);
+ const far=elsewhere(pc.out);if(far)return say(`There are no building ages for ${far}, only for England and Wales.`);
  say('Looking…');let list;
  try{const r=await fetch(`data/ages/${pc.out}.json`);if(!r.ok&&r.status!==404)throw 0;list=r.ok?nearby(await r.json(),pc.inn):null}
  catch{return say('The building ages couldn’t be loaded. Check your connection and try again.')}
@@ -137,8 +164,24 @@ $('pcForm').onsubmit=async e=>{
 };
 $('pcOut').onclick=e=>{const a=e.target.dataset.age;if(!a)return;S.age=a;S.wall='auto';show();render();
  $('pcOut').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b===e.target))};
+$('toFile').onclick=()=>{
+ const d=new Date(),p=x=>String(x).padStart(2,'0'),a=document.createElement('a'),url=URL.createObjectURL(new Blob([pack(S,rooms)],{type:'application/json'}));
+ a.href=url;a.download=`btu-calculator-${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}.json`;a.click();
+ setTimeout(()=>URL.revokeObjectURL(url),60000);
+ $('fileSaid').textContent=`Saved as ${a.download}${rooms.length?`, with ${rooms.length} room${rooms.length>1?'s':''}`:''}. Look in your downloads.`;
+};
+$('fromFile').onclick=()=>$('file').click();
+$('file').onchange=async e=>{
+ const f=e.target.files[0],say=t=>$('fileSaid').textContent=t;e.target.value='';if(!f)return;
+ let got=null;if(f.size<1e6)try{got=unpack(await f.text())}catch{}
+ if(!got)return say('That isn’t a file saved from this page. Nothing has changed.');
+ // Rooms already here stay, unless the file has one of the same name
+ const names=new Set(got.rooms.map(r=>r.name.toLowerCase())),kept=rooms.filter(r=>!names.has(r.name.toLowerCase())),swapped=rooms.length-kept.length,n=got.rooms.length;
+ rooms=[...kept,...asRooms(got.rooms)];saveRooms(rooms);S=restore(got.settings);show();render();
+ say(`Opened ${f.name}.`+(n?` It had ${n} room${n>1?'s':''}`+(swapped?`, replacing ${swapped} with the same name.`:'.'):''));
+};
 addEventListener('input',change);
 let kept;try{kept=JSON.parse(localStorage.getItem('room-heat'))}catch{}
-if(kept)Object.assign(S,{place:CITIES[kept.city]?kept.city:''},fit(kept));
-rooms=rooms.map(r=>({name:r.name,room:roomOnly({...BASE,...fit(r.room)})}));
-show();render();initAbbrTips();
+if(kept)S=restore(kept);
+rooms=asRooms(rooms);
+show();render();initAbbrTips({focusable:'abbr'});

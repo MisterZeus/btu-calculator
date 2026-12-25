@@ -67,9 +67,12 @@ Rooms are saved in the browser and added up. Cooling totals say "up to", as room
 - `tools/ages.py` is run by hand once a year, when new figures come out.
 - The data now in `data/ages/` is from the council tax figures for 31 March 2026 and the ONS postcode lookup for May 2026. Counts under five are hidden in the source and treated as none. Homes built since 2009 are counted year by year, so about 4% of them are missed.
 
+## Built: moving to another device
+
+Everything entered goes into a JSON file, saved from and opened at the bottom of the page. Opening one replaces the settings, and adds its rooms to those already there. A room with the same name is replaced.
+
 ## Next
 
 Nothing is under way. Ideas, roughly in order of use:
 
 1. **Certificate lookup by postcode or address.** The [official service](https://get-energy-performance-data.communities.gov.uk) covers England and Wales. It needs a secret token, which a GitHub page can't hide, so this means a small server. Address data may be used only for energy performance purposes: read the terms first. Certificates give descriptions, not U-values. Scotland has [its own register](https://www.scottishepcregister.org.uk/).
-2. Saving and loading rooms as a file, to move between phone and laptop.
