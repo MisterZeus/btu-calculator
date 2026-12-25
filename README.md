@@ -1,0 +1,29 @@
+# BTU Calculator
+
+Works out how much heat a room in a UK home needs, in BTU per hour and watts, shows where that heat
+escapes, and compares ways to cut it. It's at <https://greeky.org/btu-calculator/>.
+
+Everything runs in the browser, and nothing you enter is sent anywhere. No build step. ES modules need HTTP, so to run it locally:
+
+```sh
+python3 -m http.server
+# then open http://localhost:8000
+```
+
+## Code layout
+
+| File | Role |
+|---|---|
+| `js/heat.js` | The sums, the U-value tables, and the starting rooms. No DOM |
+| `js/epc.js` | Reads a pasted energy certificate. No DOM |
+| `js/room.js` | Draws the cutaway room |
+| `js/main.js` | The controls and the results |
+| `js/abbr-tips.js`, `js/csp-report.js` | Shared with the other greeky.org projects |
+| `tests/check.py` | Checks, in Chromium through Playwright |
+| `tools/pictures.py` | Makes the link picture, and the preview on greeky.org |
+
+[PLAN.md](PLAN.md) has the method, its sources and what's planned.
+
+## Licence
+
+[Mozilla Public License 2.0](LICENSE)
