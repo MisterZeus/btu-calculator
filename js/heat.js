@@ -24,12 +24,12 @@ export const OPT={
 export const WS=[['out','Outside'],['heat','Heated space'],['cold','Unheated space']];
 export const EFF={gas:.85,elec:1,hp:3};
 export const WALLS=['A','B','C','D'];
-export const BASE={mode:'heat',Tc:24,Th:30,face:'180',shade:'1',people:2,kit:150,ac:'split',pe:32.69,L:4,W:3.6,H:2.5,Ti:21,city:'Manchester',To:-2.7,age:'2',wall:'cavity',wA:'heat',wB:'heat',wC:'heat',wD:'out',Uw:'',Aw:2.4,glass:'2.8',doors:'0',ceil:'0',floor:'susp',ach:'1',chim:false,src:'gas',price:10.96,hrs:10,flow:'65',drop:3,warm:1.5,ft:false};
+export const BASE={mode:'heat',Tc:24,Th:30,turn:'90',shade:'1',people:2,kit:150,ac:'split',pe:32.69,L:4,W:3.6,H:2.5,Ti:21,city:'Manchester',To:-2.7,age:'2',wall:'cavity',wA:'heat',wB:'heat',wC:'heat',wD:'out',Uw:'',gA:0,gB:0,gC:0,gD:2.4,glass:'2.8',doors:'0',ceil:'0',floor:'susp',ach:'1',chim:false,src:'gas',price:10.96,hrs:10,flow:'65',drop:3,warm:1.5,ft:false};
 export const PRE={
  '1930s semi, living room':{},
- 'Victorian terrace, front room':{L:4.2,W:3.8,H:2.8,age:'0',wall:'solid',Aw:3.6,glass:'4.8',ach:'1.5',chim:true,face:'270'},
- 'Top-floor bedroom':{L:3.6,W:3.2,H:2.4,Ti:18,age:'4',wall:'filled',wB:'heat',wC:'out',Aw:1.8,glass:'2',ceil:'0.4',floor:'heated',face:'225',people:1,kit:50},
- 'New-build bedroom':{L:3.4,W:3,H:2.4,Ti:18,age:'11',wall:'cavity',Aw:1.6,glass:'1.4',floor:'heated',ach:'0.5',people:1,kit:50}};
+ 'Victorian terrace, front room':{L:4.2,W:3.8,H:2.8,age:'0',wall:'solid',glass:'4.8',ach:'1.5',chim:true,gD:3.6,turn:'180'},
+ 'Top-floor bedroom':{L:3.6,W:3.2,H:2.4,Ti:18,age:'4',wall:'filled',wB:'heat',wC:'out',glass:'2',ceil:'0.4',floor:'heated',gC:1,gD:.8,turn:'45',people:1,kit:50},
+ 'New-build bedroom':{L:3.4,W:3,H:2.4,Ti:18,age:'11',wall:'cavity',gD:1.6,glass:'1.4',floor:'heated',ach:'0.5',people:1,kit:50}};
 export const NAME={walls:'Outside walls',windows:'Windows',doors:'Outside doors',inner:'Walls to unheated spaces',ceil:'Ceiling and roof',floor:'Floor',joins:'Corners and junctions',air:'Draughts and fresh air'};
 export const wallKey=s=>s.wall!=='auto'?s.wall:+s.age<2?'solid':'cavity';
 export function groundU(kind,A,P){ // BS EN ISO 13370, as used in RdSAP
@@ -42,7 +42,9 @@ export function groundU(kind,A,P){ // BS EN ISO 13370, as used in RdSAP
 export function calc(s,kw=1,kv=1){
  const dT=Math.max(0,s.Ti-s.To),A=s.L*s.W,len={A:s.L,C:s.L,B:s.W,D:s.W},age=+s.age;
  const outs=WALLS.filter(w=>s['w'+w]==='out'),gross=outs.reduce((t,w)=>t+len[w]*s.H,0),per=outs.reduce((t,w)=>t+len[w],0);
- const win=Math.min(s.Aw,gross),door=Math.min(1.9*s.doors,gross-win),net=gross-win-door;
+ const wins={};for(const w of outs)wins[w]=Math.min(s['g'+w],len[w]*s.H);
+ const win=Object.values(wins).reduce((a,b)=>a+b,0),door=Math.min(1.9*s.doors,gross-win),net=gross-win-door;
+ const solid=gross>win?net/(gross-win):0; // doors come out of every outside wall alike
  const Uw=s.Uw>0?+s.Uw:UW[wallKey(s)][age],Ud=age<10?3:age<11?2:1.8;
  const cold=WALLS.filter(w=>s['w'+w]==='cold').reduce((t,w)=>t+len[w]*s.H,0);
  const Uc=+s.ceil,Uf=s.floor==='heated'?0:s.floor==='over'?1.2:groundU(s.floor,A,per);
@@ -50,8 +52,8 @@ export function calc(s,kw=1,kv=1){
  const p={walls:net*Uw*dT*kw,windows:win*s.glass*dT,doors:door*Ud*dT,inner:cold*1.7*.5*dT,ceil:A*Uc*dT,floor:A*Uf*dT,joins:exp*y*dT,air:.33*(s.ach*A*s.H*kv+(s.chim?80:0))*dT};
  // What each surface loses per square metre, for the picture
  const flux={win:s.glass*dT,ceil:Uc*dT,floor:Uf*dT},wallNet={};
- for(const w of WALLS){if(s['w'+w]==='out'){flux[w]=Uw*dT;wallNet[w]=gross?net*len[w]*s.H/gross:0}else if(s['w'+w]==='cold')flux[w]=.85*dT}
- return{U:{wall:Uw,door:Ud,ceil:Uc,floor:Uf},area:{floor:A,door,cold,joins:exp*y},wallNet,flux,p,total:Object.values(p).reduce((a,b)=>a+b,0),dT,len,win,over:s.Aw+1.9*s.doors>gross};
+ for(const w of WALLS){if(s['w'+w]==='out'){flux[w]=Uw*dT;wallNet[w]=(len[w]*s.H-wins[w])*solid}else if(s['w'+w]==='cold')flux[w]=.85*dT}
+ return{U:{wall:Uw,door:Ud,ceil:Uc,floor:Uf},area:{floor:A,door,cold,joins:exp*y},wallNet,flux,p,total:Object.values(p).reduce((a,b)=>a+b,0),dT,len,win,wins,over:outs.some(w=>s['g'+w]>len[w]*s.H)||1.9*s.doors>gross-win};
 }
 export function upgrades(s,t){
  const c=[],add=(n,o)=>c.push([n,t-calc({...s,...o}).total]);

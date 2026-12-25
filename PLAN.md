@@ -40,7 +40,7 @@ The worst half hour of a cloudless 21 July.
 - Outside air swings by 10°C, hottest about 3pm on the clock. Rough.
 - **Likely range:** sun 30% less to 20% more, walls 20%, draughts 40%. A judgement.
 - Electricity used: a unit for every 3.5 of cooling (split) or 2.5 (portable). Typical.
-- All the window area counts as being on one wall. Heated spaces next door count as cool as the room.
+- Each outside wall has its own windows and direction. The glazing and shading are the same throughout a room. Heated spaces next door count as cool as the room.
 
 ## Built: several rooms
 
@@ -61,6 +61,5 @@ Rooms are saved in the browser and added up. Cooling totals say "up to", as room
 Nothing is under way. Ideas, roughly in order of use:
 
 1. **Certificate lookup by postcode or address.** The [official service](https://get-energy-performance-data.communities.gov.uk) covers England and Wales. It needs a secret token, which a GitHub page can't hide, so this means a small server. Address data may be used only for energy performance purposes: read the terms first. Certificates give descriptions, not U-values. Scotland has [its own register](https://www.scottishepcregister.org.uk/).
-2. Windows on more than one wall, each facing its own way.
-3. A year's heating cost, from how cold each month is.
-4. Saving and loading rooms as a file, to move between phone and laptop.
+2. A year's heating cost, from how cold each month is.
+3. Saving and loading rooms as a file, to move between phone and laptop.

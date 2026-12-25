@@ -66,3 +66,5 @@ abbr[title]{text-decoration:underline dotted;text-decoration-thickness:1px;text-
 #rooms{list-style:none;margin:0;padding:0}#rooms li{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:4px 8px;align-items:center;padding-block:10px;border-bottom:1px solid var(--line)}
 #rooms b{overflow-wrap:anywhere}#rooms span{grid-column:1;grid-row:2;font-variant-numeric:tabular-nums}#rooms button{grid-row:1/3}
 #roomSum{margin-top:14px;font-weight:700}
+/* Windows, a row for each outside wall */
+.win{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px}.win[hidden]{display:none}
