@@ -13,6 +13,9 @@ export function draw(svg,s,r){
  const wf=w=>s['w'+w]==='heat'?g:heat(q[w]),lo=.22*H,a=w=>`data-w="${w}"`;
  const at={A:(u,z)=>[u*L,0,z],B:(u,z)=>[0,u*W,z],C:(u,z)=>[u*L,W,z],D:(u,z)=>[L,u*W,z]};
  const quad=(w,u,v,z,t)=>[at[w](u,z),at[w](v,z),at[w](v,t),at[w](u,t)];
+ // A front wall without windows is cut away low down, along a wave. Whole waves, so two cut walls meet at the corner
+ const cut=w=>{const n=Math.max(2,Math.round(r.len[w]/1.5)),p=[at[w](0,0),at[w](1,0)];
+  for(let i=n*16;i>=0;i--)p.push(at[w](i/n/16,lo+.05*H*Math.sin(2*Math.PI*i/16)));return p};
  let o=poly([[0,0,0],[L,0,0],[L,W,0],[0,W,0]],q.floor?heat(q.floor):g);
  for(const w of['A','B'])o+=poly(quad(w,0,1,0,H),wf(w),a(w));
  const full=(w,op)=>poly(quad(w,0,1,0,H),wf(w),`${a(w)} fill-opacity="${op}"`);
@@ -20,13 +23,14 @@ export function draw(svg,s,r){
   return poly(quad(w,u,u+f,z,z+h),c,'pointer-events="none"')+poly(quad(w,.5,.5,z,z+h),c,'pointer-events="none"')};
  for(const w of['A','B'])if(r.wins[w])o+=pane(w);
  const floor=r.p.floor<.5?'Floor':'Floor '+n0(r.p.floor)+' W',below=r.wins.C>0; // a window in wall C would hide it
- if(!below)o+=T(L*.33,W*.67,0,floor,-6);
- for(const w of['C','D'])o+=r.wins[w]?full(w,.55)+pane(w):poly(quad(w,0,1,0,lo),wf(w),a(w));
+ if(!below)o+=T(L*.33,Math.max(.4*W,Math.min(W*.67,W-1.3)),0,floor,-6);
+ for(const w of['C','D'])o+=r.wins[w]?full(w,.55)+pane(w):poly(cut(w),wf(w),a(w));
  o+=poly([[0,0,H+gap],[L,0,H+gap],[L,W,H+gap],[0,W,H+gap]],+s.ceil?heat(q.ceil):g,'fill-opacity=".9"');
  o+=T(L/2,W/2,H+gap,+s.ceil?'Ceiling '+n0(r.p.ceil)+' W':'Ceiling');
  const tag=(w,z,dx)=>{const p=P(...at[w](.5,z));return`<text x="${p[0]+dx}" y="${p[1]+5}" fill="#fff" pointer-events="none">${w}</text>`};
- const e=17;o+=tag('A',H*.5,0).replace(/x="([\d.]+)"/,()=>`x="${P(L,0,0)[0]-14}"`).replace(/y="[\d.]+"/,`y="${P(L,0,H)[1]+36}"`).replace('#fff','#10262b');
- o+=`<text x="${P(0,W,0)[0]+14}" y="${P(0,W,H)[1]+36}" fill="#10262b" pointer-events="none">B</text>`+tag('C',0,-e)+tag('D',0,e);
+ // A and B go on the back walls. A full wall in front hides all but a strip of the one behind, so aim for that strip
+ const e=17,m=Math.min(.27*Math.min(L,W),.6*H+gap/2),name=(p,t)=>`<text x="${p[0].toFixed(1)}" y="${(p[1]+5).toFixed(1)}" fill="#10262b" pointer-events="none">${t}</text>`;
+ const b=P(0,W,H);o+=name(P(L,m,H+gap/2),'A')+name(r.wins.C?P(m,W,H+gap/2):[b[0]+14,b[1]+31],'B')+tag('C',0,-e)+tag('D',0,e);
  if(below)o+=T(L,W,0,floor,20,'#fff');
  const ht=P(L,W,0)[1]+(below?36:16);svg.setAttribute('viewBox',`0 0 460 ${ht.toFixed(0)}`);svg.innerHTML=o;
 }
