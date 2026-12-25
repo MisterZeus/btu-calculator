@@ -31,10 +31,10 @@ Heat needed = what the room loses at a steady temperature, in watts. One watt is
 - **Building ages** are council tax counts for the small area (LSOA) around a postcode, in England and Wales. They're split into a file for each postcode district, so the full postcode never leaves the page. The page offers up to three periods with their shares, rather than choosing. Picking one sets the wall type to typical for that age.
 - The Valuation Office's periods and RdSAP's age bands don't line up exactly: `PERIODS` in `js/age.js` has the best fit for each.
 - `tools/ages.py` is run by hand once a year, when new figures come out.
+- The data now in `data/ages/` is from the council tax figures for 31 March 2026 and the ONS postcode lookup for May 2026. Counts under five are hidden in the source and treated as none. Homes built since 2009 are counted year by year, so about 4% of them are missed.
 
 ## Next
 
-1. **Building age by postcode.** Built on the `building-age` branch, waiting for the data files. See the decisions above.
-2. **Certificate lookup by postcode or address.** The [official service](https://get-energy-performance-data.communities.gov.uk) covers England and Wales. It needs a secret token, which a GitHub page can't hide, so this means a small server. Address data may be used only for energy performance purposes: read the terms first. Certificates give descriptions, not U-values. Scotland has [its own register](https://www.scottishepcregister.org.uk/).
-3. **Cooling.** Adds sun through windows (direction and shading), people, appliances and humidity.
-4. Stone walls, and several rooms added up.
+1. **Certificate lookup by postcode or address.** The [official service](https://get-energy-performance-data.communities.gov.uk) covers England and Wales. It needs a secret token, which a GitHub page can't hide, so this means a small server. Address data may be used only for energy performance purposes: read the terms first. Certificates give descriptions, not U-values. Scotland has [its own register](https://www.scottishepcregister.org.uk/).
+2. **Cooling.** Adds sun through windows (direction and shading), people, appliances and humidity.
+3. Stone walls, and several rooms added up.
