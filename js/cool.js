@@ -6,7 +6,7 @@ export const FACES=[['0','North'],['45','North-east'],['90','East'],['135','Sout
 export const SHADES=[['1','Nothing'],['0.85','Dark curtains or roller blind'],['0.6','Light curtains or roller blind'],['0.7','Light slatted blind'],['0.24','Closed white shutters outside']]; // SAP table P3
 export const EER={split:3.5,hose:2.5};           // cooling out for each unit of electricity in: typical
 export const HOSE=450;                           // m³ an hour a single-hose portable blows outside
-const GAIN={'4.8':.85,'2.9':.85,'2.8':.76,'2':.72,'1.4':.72,'2.1':.68,'0.8':.57}; // sun let in by each glazing
+export const GAIN={'4.8':.85,'2.9':.85,'2.8':.76,'2':.72,'1.4':.72,'2.1':.68,'0.8':.57}; // sun let in by each glazing
 const RAD=Math.PI/180,DECL=20.6*RAD,A=1093,B=.186,C=.138; // ASHRAE clear sky, 21 July
 
 // Sunshine in W/m² at an hour by the sun, on a wall facing `face` degrees from north, or flat if it's null
@@ -30,7 +30,7 @@ const ROUND=['A','D','C','B'];
 export const facing=s=>Object.fromEntries(ROUND.map((w,i)=>[w,(+s.turn+90*i)%360]));
 export const turnFor=(w,face)=>String((+face-90*ROUND.indexOf(w)+360)%360);
 export function cool(s,kw=1,kv=1,ks=1){
- const base=calc(s),{U,area}=base,lat=CITIES[s.city]?.[1]||53,face=facing(s),damp=Math.max(0,10-moisture(s.Tc));
+ const base=calc(s),{U,area}=base,lat=CITIES[s.place]?.[1]||53,face=facing(s),damp=Math.max(0,10-moisture(s.Tc));
  const flow=(s.ach*area.floor*s.H*kv+(s.chim?80:0)),letIn=.7*.9*GAIN[s.glass]*s.shade*ks;
  let best;
  for(let hour=5;hour<=21;hour+=.5){

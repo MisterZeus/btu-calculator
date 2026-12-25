@@ -17,6 +17,7 @@ python3 -m http.server
 | `js/heat.js` | The heating sums, the U-value tables, and the starting rooms. No DOM |
 | `js/age.js` | Suggests a building's age from its postcode. No DOM |
 | `js/cool.js` | The cooling sums, with sunshine through the day. No DOM |
+| `js/year.js` | A year's heating, month by month. No DOM |
 | `js/epc.js` | Reads a pasted energy certificate. No DOM |
 | `js/room.js` | Draws the cutaway room |
 | `js/rooms.js` | Rooms saved in the browser |
