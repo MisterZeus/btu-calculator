@@ -102,6 +102,53 @@ with sync_playwright() as p:
     page.locator('#pic [data-w=C]').dispatch_event('click')
     assert page.input_value('#wC') == 'cold'
 
+    # Stone and cob walls, by hand: 2.0 and 0.8 in place of 1.5 for cavity walls
+    page.click('text=1930s semi, living room')
+    page.fill('#epc', 'Wall\tSandstone or limestone, as built, no insulation (assumed)')
+    page.click('#read')
+    assert page.input_value('#wall') == 'sand'
+
+    # Cooling. The sun sums: symmetrical at midday, and a west wall gets the afternoon
+    sun = page.evaluate("""async () => { const {sun} = await import('./js/cool.js');
+        return {noon: sun(12, 51.5, null), night: sun(1, 51.5, null), east: sun(9, 51.5, 90), west: sun(15, 51.5, 270), north: sun(12, 51.5, 0)} }""")
+    assert 850 < sun['noon'] < 1000 and sun['night'] == 0 and abs(sun['east'] - sun['west']) < .01 and sun['north'] < 200, sun
+    page.click('[data-m=cool]')
+    assert page.is_visible('#Tc') and not page.is_visible('#Ti') and 'sunny 30°C day' in page.inner_text('#sub')
+    watts = lambda: int(page.inner_text('#sub').split(' watts')[0].replace(',', ''))
+    bare = watts()
+    page.select_option('#shade', '0.24')
+    shaded = watts()
+    page.fill('#people', '3')
+    assert shaded < bare and abs(watts() - shaded - 115) <= 1   # one more person is 115 W
+    page.fill('#Aw', '0')
+    page.fill('#kit', '1000')
+    busy = watts()
+    page.fill('#kit', '0')
+    assert abs(busy - watts() - 1000) <= 1
+    # Whichever wall is outside, the window faces the way chosen
+    turned = page.evaluate("""async () => { const {facing} = await import('./js/cool.js'), {BASE} = await import('./js/heat.js');
+        return [facing(BASE), facing({...BASE, wA: 'out', face: '90'})] }""")
+    assert turned[0]['D'] == 180 and turned[0]['C'] == 270 and turned[1]['A'] == 90 and turned[1]['D'] == 180, turned
+
+    # Rooms are saved, added up and kept, and a name can't be markup
+    page.click('[data-m=heat]')
+    page.click('text=New-build bedroom')
+    for name in ('<b>Den</b>', 'Study', 'study'):
+        page.fill('#roomName', name)
+        page.click('text=Save room')
+    one = int(page.inner_text('#rooms li span >> nth=0').split(' ')[0].replace(',', ''))
+    assert page.locator('#rooms li').count() == 2 and page.inner_text('#rooms b >> nth=0') == '<b>Den</b>'
+    page.click('text=1930s semi, living room')
+    page.reload()
+    page.wait_for_function("document.getElementById('big').textContent")
+    assert page.locator('#rooms li').count() == 2
+    both = int(page.inner_text('#roomSum').split(' ')[1].replace(',', ''))
+    assert abs(both - 2 * one) <= 10, (one, both)
+    page.click('[aria-label="Open study"]')
+    assert page.input_value('#L') == '3.4'
+    page.click('[aria-label="Remove study"]')
+    assert page.locator('#rooms li').count() == 1
+
     assert page.evaluate('document.documentElement.scrollWidth') <= 360, 'the page scrolls sideways'
     assert not problems, problems
     browser.close()

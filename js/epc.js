@@ -8,7 +8,7 @@ export function readEPC(txt,s){
   const tr=l.match(/thermal transmittance\s*(\d*\.?\d+)/),mm=l.match(/(\d+)\s*\+?\s*mm/);
   if(!o.wall&&!o.Uw){
    const w=/cavity/.test(l)?(/filled/.test(l)&&!/unfilled/.test(l)||/insulated/.test(l)&&+s.age<5||/(external|internal) insulation/.test(l)?'filled':'cavity')
-    :/solid brick|sandstone|limestone|granite|whinstone|cob/.test(l)?(/(external|internal) insulation|, insulated/.test(l)?'lined':'solid'):/timber frame/.test(l)?'timber':0;
+    :/solid brick|sandstone|limestone|granite|whinstone/.test(l)?(/(external|internal) insulation|, insulated/.test(l)?'lined':/brick/.test(l)?'solid':/granite|whin/.test(l)?'granite':'sand'):/\bcob\b/.test(l)?'cob':/timber frame/.test(l)?'timber':0;
    if(w){o.wall=w;o.Uw='';said.push('walls: '+OPT.wall.find(x=>x[0]===w)[1].toLowerCase())}
    else if(tr&&/wall/.test(l)){o.Uw=+tr[1];said.push('wall U-value: '+tr[1])}
   }
