@@ -107,15 +107,35 @@ with sync_playwright() as p:
         const o = upToDate({wA: 'heat', wB: 'heat', wC: 'out', wD: 'out', Aw: 1.8, face: '225'}); return [o.gC, o.gD, facing(o).C, facing(o).D] }""")
     assert old == [1.8, 0, 225, 135], old
 
+    # A year's heating. With no free heat used up and no breaks, it's just degree days: check against SAP's own steps
+    y = page.evaluate("""async () => { const {year, wallSun, PLACE} = await import('./js/year.js'), {BASE, CITIES, calc} = await import('./js/heat.js');
+        const k = o => year({...BASE, ...o});
+        return {base: k({}), all: k({hrs: 24}), none: k({hrs: 0}).kwh, cold: k({place: 'Aberdeen'}).kwh, warm: k({place: 'Plymouth'}).kwh, elec: k({src: 'elec'}).kwh,
+                north: k({turn: '270'}).kwh, south: k({turn: '90'}).kwh, H: calc({...BASE, Ti: 1, To: 0}).total,
+                sun: [0, 90, 180].map(f => wallSun(0, 0, f)), midsummer: wallSun(0, 5, 180), places: Object.keys(CITIES).every(c => PLACE[c] in Object.fromEntries([...Array(22).keys()].map(i => [i, 1])))} }""")
+    assert y['places'] and y['none'] == 0 and y['cold'] > y['base']['kwh'] > y['warm'], y
+    assert y['north'] > y['south'] and y['all']['kwh'] > y['base']['kwh'], y      # an unsunny window, and heating all day, use more
+    assert abs(y['elec'] / y['base']['kwh'] - .85) < 1e-9, y
+    january = .024 * 31 * y['H'] * (21 - 4.7) / .85
+    assert .7 * january < y['all']['months'][0] < january, (january, y)          # free heat takes a slice off
+    assert y['base']['months'][5:9] == [0] * 4
+    assert 8 < y['sun'][0] < 15 and 40 < y['sun'][2] < 55 and y['sun'][0] < y['sun'][1] < y['sun'][2], y  # SAP: about 11, 20 and 47 in January
+    page.click('text=1930s semi, living room')
+    assert page.inner_text('#yearCost') == f"£{round(y['base']['cost'])} a year" and page.locator('#months .b').count() == 8
+
     # Every city sets its temperature, and one saved by an older version is let go without changing it
     names = page.eval_on_selector_all('#city option', 'o => o.map(x => x.value).filter(Boolean)')
     assert len(names) == 32 and names == sorted(names)
     page.select_option('#city', 'Bradford')
     assert page.input_value('#To') == '-2.5'
-    page.evaluate("localStorage.setItem('room-heat', JSON.stringify({...JSON.parse(localStorage.getItem('room-heat')), city: '-3.20', To: -3.2}))")
+    page.evaluate("localStorage.setItem('room-heat', JSON.stringify({...JSON.parse(localStorage.getItem('room-heat')), city: '-3.20', To: -3.2, place: undefined}))")
     page.reload()
     page.wait_for_function("document.getElementById('big').textContent")
     assert (page.input_value('#city'), page.input_value('#To')) == ('', '-3.2')
+    assert 'average UK year' in page.inner_text('#yearSub')
+    page.select_option('#city', 'Leeds')
+    page.fill('#To', '-5')
+    assert page.input_value('#city') == '' and 'in Leeds' in page.inner_text('#yearSub')
 
     # Stone and cob walls, by hand: 2.0 and 0.8 in place of 1.5 for cavity walls
     page.click('text=1930s semi, living room')

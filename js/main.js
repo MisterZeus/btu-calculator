@@ -3,6 +3,7 @@ import {OPT,CITIES,WS,BASE,EFF,WALLS,PRE,NAME,calc,upgrades} from './heat.js';
 import {parsePostcode,elsewhere,nearby} from './age.js';
 import {readEPC} from './epc.js';
 import {cool,coolUpgrades,COOLNAME,FACES,SHADES,EER,facing,turnFor} from './cool.js';
+import {year,MONTHS} from './year.js';
 import {draw} from './room.js';
 import {roomOnly,upToDate,loadRooms,saveRooms} from './rooms.js';
 import {initAbbrTips} from './abbr-tips.js';
@@ -11,7 +12,8 @@ const $=i=>document.getElementById(i),K=3.412,FT=3.28084,LEN=['L','W','H'],AREA=
 let S={...BASE},rooms=loadRooms();
 Object.assign(OPT,{shade:SHADES,ac:[['split','Fixed split unit'],['hose','Portable with one hose']]});
 const n0=x=>Math.round(x).toLocaleString('en-GB'),btu=w=>(Math.round(w*K/10)*10).toLocaleString('en-GB');
-const bars=(a,max,tot)=>a.map(([n,w])=>`<div class="b"><b>${n}</b><span>${btu(w)} BTU/h, ${n0(100*w/tot)}%</span><i data-pc="${Math.max(0,100*w/max)}"></i></div>`).join('');
+const rows=(a,max,say)=>a.map(([n,w])=>`<div class="b"><b>${n}</b><span>${say(w)}</span><i data-pc="${Math.max(0,100*w/max)}"></i></div>`).join('');
+const bars=(a,max,tot)=>rows(a,max,w=>`${btu(w)} BTU/h, ${n0(100*w/tot)}%`);
 const time=h=>{const m=Math.round(h*2)*30,c=Math.floor(m/60);return`${c%12||12}${m%60?':30':''}${c<12?'am':'pm'}`};
 function render(){
  document.body.dataset.mode=S.mode;
@@ -51,11 +53,11 @@ function renderRooms(){
   const li=document.createElement('li'),b=document.createElement('b'),v=document.createElement('span');b.textContent=r.name;v.textContent=`${btu(w[i])} BTU/h`;li.append(b,v);
   for(const[t,k]of[['Open','open'],['Remove','drop']]){const x=document.createElement('button');x.type='button';x.textContent=t;x.dataset[k]=i;x.setAttribute('aria-label',`${t} ${r.name}`);li.append(x)}
   return li}));
- $('roomSum').textContent=!rooms.length?'':c?`Together: up to ${btu(sum)} BTU/h (${(sum/1000).toFixed(1)} kW). Rooms facing different ways peak at different times, so the real total is usually lower.`:`Together: ${btu(sum)} BTU/h, or ${(sum/1000).toFixed(1)} kW, at ${S.To}°C outside.`;
+ $('roomSum').textContent=!rooms.length?'':c?`Together: up to ${btu(sum)} BTU/h (${(sum/1000).toFixed(1)} kW). Rooms facing different ways peak at different times, so the real total is usually lower.`:`Together: ${btu(sum)} BTU/h, or ${(sum/1000).toFixed(1)} kW, at ${S.To}°C outside. Heating them all costs about £${n0(rooms.reduce((t,r)=>t+year({...S,...r.room}).cost,0))} a year.`;
 }
 function renderHeat(){
  const s=S,r=calc(s),t=r.total,lo=calc(s,.8,.6).total,hi=calc(s,1.2,1.4).total;
- results(t,parts(r.p,NAME),t?upgrades(s,t):[]);
+ results(t,parts(r.p,NAME),t?upgrades(s):[]);
  $('sub').textContent=`${n0(t)} watts to hold ${s.Ti}°C when it’s ${s.To}°C outside`;
  $('range').textContent=r.over?TOOBIG:t?`Likely between ${btu(lo)} and ${btu(hi)} BTU/h, as walls and draughts vary.`:'No heating needed: it’s as warm outside as in.';
  const kwh=t/1000/EFF[s.src],per=kwh*s.price/100,mean=s.flow-5-s.Ti,f=mean>0?(mean/50)**1.3:0,up=12*r.area.floor*s.drop/s.warm;
@@ -64,7 +66,16 @@ function renderHeat(){
   [f?btu(t/f)+' BTU/h':'Not possible',f?`Radiator size to look for in a shop. Labels assume water 50°C hotter than the room; yours averages ${n0(mean)}°C hotter.`:'The water is no warmer than the room.'],
   [btu(t+up)+' BTU/h',`Heater output to also warm the room by ${s.drop}°C in ${s.warm} hours. That’s ${btu(up)} on top of holding steady.`]
 ]);
+ renderYear(s);
  draw($('pic'),s,r);
+}
+function renderYear(s){
+ const y=year(s),lo=year(s,.8,.6),hi=year(s,1.2,1.4),pound=x=>'£'+n0(x),most=Math.max(...y.months)||1;
+ $('yearCost').textContent=pound(y.cost)+' a year';
+ $('yearSub').textContent=`${n0(y.kwh)} kWh, to keep this room at ${s.Ti}°C for ${s.hrs} hours a day in ${s.place?`an ordinary year in ${s.place}`:'an average UK year'}. Likely between ${pound(lo.cost)} and ${pound(hi.cost)}.`;
+ $('months').innerHTML=rows([9,10,11,0,1,2,3,4].map(i=>[MONTHS[i],y.months[i]]),most,q=>pound(q*s.price/100));
+ const u=y.cost?upgrades(s,x=>year(x).cost).filter(x=>x[1]>=1).slice(0,6):[];
+ $('yearSave').innerHTML=rows(u,u[0]?.[1]||1,x=>pound(x)+' a year')||'<p>Nothing would save as much as £1 a year.</p>';
 }
 const show=()=>{ // write the state into the controls
  for(const k in BASE){const e=$(k);if(!e)continue;e.removeAttribute('aria-invalid');
@@ -81,7 +92,7 @@ function change(e){
  if(LIM[k]&&!(k==='Uw'&&v==='')){v=v===''?NaN:+v;if(S.ft)v/=LEN.includes(k)?FT:AREA.includes(k)?FT*FT:1;
   const bad=!(v>=LIM[k][0]&&v<=LIM[k][1]);e.target.setAttribute('aria-invalid',bad);if(bad)return}
  S[k]=v;
- if(k==='city'&&v){S.To=CITIES[v][0];$('To').value=S.To;$('To').removeAttribute('aria-invalid')}
+ if(k==='city'&&v){S.place=v;S.To=CITIES[v][0];$('To').value=S.To;$('To').removeAttribute('aria-invalid')}
  if(k==='To'){S.city='';$('city').value=''}
  if(k==='src'){S.price=v==='gas'?10.96:32.69;$('price').value=S.price;$('price').removeAttribute('aria-invalid')}
  render();
@@ -128,6 +139,6 @@ $('pcOut').onclick=e=>{const a=e.target.dataset.age;if(!a)return;S.age=a;S.wall=
  $('pcOut').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b===e.target))};
 addEventListener('input',change);
 let kept;try{kept=JSON.parse(localStorage.getItem('room-heat'))}catch{}
-if(kept)Object.assign(S,fit(kept));
+if(kept)Object.assign(S,{place:CITIES[kept.city]?kept.city:''},fit(kept));
 rooms=rooms.map(r=>({name:r.name,room:roomOnly({...BASE,...fit(r.room)})}));
 show();render();initAbbrTips();

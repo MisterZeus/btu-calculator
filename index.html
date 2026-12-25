@@ -30,6 +30,7 @@
   <link rel="modulepreload" href="js/heat.js">
   <link rel="modulepreload" href="js/room.js">
   <link rel="modulepreload" href="js/rooms.js">
+  <link rel="modulepreload" href="js/year.js">
   <script data-goatcounter="https://greeky.goatcounter.com/count" async
     src="https://gc.zgo.at/count.v5.js"
     integrity="sha384-atnOLvQb9t+jTSipvd75X2yginT4PjVbqDdlJAmxMm+wYElFmeR6EmLP5bYeoRVQ"
@@ -130,6 +131,13 @@
  <p class="small dim after18 cool">Shade the windows first, and open them whenever it’s cooler outside than in. Both can save you needing a unit at all.</p>
 </section>
 
+<section id="yearB" class="band heat"><h2>What a year costs</h2>
+ <p id="yearCost"></p><p id="yearSub"></p>
+ <div class="two"><div><h3>Month by month</h3><div id="months" class="bars"></div></div>
+ <div><h3>What would save most in a year</h3><div id="yearSave" class="bars"></div>
+ <p class="small dim after">Each is worked out on its own, at today’s price above. The cost of doing the work isn’t included.</p></div></div>
+</section>
+
 <section id="roomB" class="band"><h2>Add up your rooms</h2><div class="two">
  <div><p>Save this room, then describe the next one. Rooms are kept in this browser only.</p>
   <form id="roomForm"><label for="roomName">Name of this room</label><div class="pc"><input id="roomName" maxlength="40" placeholder="Living room"><button>Save room</button></div></form>
@@ -152,7 +160,8 @@
   <p>One watt is 3.412 <abbr title="British thermal units: one warms a pound of water by one degree Fahrenheit">BTU</abbr> per hour. Heater shops often write just “BTU”.</p></div>
  <div class="stackp">
   <p>The likely range allows walls to be 20% better or worse than assumed and draughts 40%. Measured homes vary a lot, even within one wall type.</p>
-  <p>For heating, sun, people and appliances are ignored, as heaters are sized for a cold night. The warm-up figure is a rough allowance of 12 watt-hours per square metre of floor for each degree.</p>
+  <p>For the size of heater, sun, people and appliances are ignored, as heaters are sized for a cold night. The warm-up figure is a rough allowance of 12 watt-hours per square metre of floor for each degree.</p>
+  <p>The yearly cost follows <abbr title="Standard Assessment Procedure: the government’s method for rating home energy">SAP</abbr>, using average weather for your part of the UK. It allows for the room cooling while the heating is off, for winter sun, and for 5 watts per square metre from people and appliances, a typical figure. Heating is taken as off from June to September.</p>
   <p>A postcode suggests an age from council tax records for the few hundred homes around it, not for your own. Only the first half, such as M20, is used to fetch the records.</p>
   <p>Use it to compare options or choose a heater. A boiler or heat pump for the whole home needs a room-by-room survey.</p></div>
  <div class="stackp">
@@ -162,7 +171,7 @@
   <p>Rooms soak up heat and give it out later, so sunshine is averaged over three hours. That, the warmth of a sunny roof, and the 10°C drop in temperature overnight are rough allowances.</p>
   <p>Each person adds about 115 watts. Drying the air assumes ordinary summer humidity.</p></div>
  </div>
- <p class="small dim after22">Sources: wall and loft U-values, <a href="https://bregroup.com/documents/d/bre-group/rdsap_2012_9-93">BRE RdSAP 2012 v9.93</a>. Most glazing and door U-values, <a href="https://bregroup.com/documents/d/bre-group/rdsap-10-specification-10-06-2025">BRE RdSAP 10</a>. Cold-day temperatures (colder than this for about 1% of hours), <a href="https://heatloadcalculator.mcscertified.com/docs/reference-sources/design-conditions">MCS, from CIBSE Guide A</a>, using the nearest of its 14 weather stations. Building ages, <a href="https://www.gov.uk/government/statistics/council-tax-stock-of-properties-2026">Valuation Office council tax statistics, 2026</a>, matched to postcodes with the <a href="https://geoportal.statistics.gov.uk/">ONS postcode lookup</a>. Contains public sector information licensed under the <a href="https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/">Open Government Licence v3.0</a>, OS data © Crown copyright and database right, and Royal Mail data © Royal Mail copyright and database right. Sunshine, the <a href="https://bigladdersoftware.com/epx/docs/8-3/engineering-reference/climate-calculations.html">ASHRAE clear-sky model</a>. Sunshades, <a href="https://files.bregroup.com/bre-co-uk-file-library-copy/filelibrary/SAP/2016/CONSP-14---Appendix-P---V1_0.pdf">SAP, table P3</a>. Air blown out by portables, <a href="https://www.energy.gov/sites/prod/files/2014/05/f15/pac_tp_noda.pdf">US Department of Energy tests</a>. Stone walls are taken as 500 mm thick. Air conditioner efficiency, draught levels, inner walls, insulated flat roofs, garage floors and high-performance triple glazing are typical values.</p>
+ <p class="small dim after22">Sources: wall and loft U-values, <a href="https://bregroup.com/documents/d/bre-group/rdsap_2012_9-93">BRE RdSAP 2012 v9.93</a>. Most glazing and door U-values, <a href="https://bregroup.com/documents/d/bre-group/rdsap-10-specification-10-06-2025">BRE RdSAP 10</a>. Cold-day temperatures (colder than this for about 1% of hours), <a href="https://heatloadcalculator.mcscertified.com/docs/reference-sources/design-conditions">MCS, from CIBSE Guide A</a>, using the nearest of its 14 weather stations. Monthly weather and the yearly method, <a href="https://files.bregroup.com/SAP/SAP-2012_9-92.pdf">BRE SAP 2012</a>. Building ages, <a href="https://www.gov.uk/government/statistics/council-tax-stock-of-properties-2026">Valuation Office council tax statistics, 2026</a>, matched to postcodes with the <a href="https://geoportal.statistics.gov.uk/">ONS postcode lookup</a>. Contains public sector information licensed under the <a href="https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/">Open Government Licence v3.0</a>, OS data © Crown copyright and database right, and Royal Mail data © Royal Mail copyright and database right. Sunshine, the <a href="https://bigladdersoftware.com/epx/docs/8-3/engineering-reference/climate-calculations.html">ASHRAE clear-sky model</a>. Sunshades, <a href="https://files.bregroup.com/bre-co-uk-file-library-copy/filelibrary/SAP/2016/CONSP-14---Appendix-P---V1_0.pdf">SAP, table P3</a>. Air blown out by portables, <a href="https://www.energy.gov/sites/prod/files/2014/05/f15/pac_tp_noda.pdf">US Department of Energy tests</a>. Stone walls are taken as 500 mm thick. Air conditioner efficiency, draught levels, inner walls, insulated flat roofs, garage floors and high-performance triple glazing are typical values.</p>
 </section>
 </main>
 <footer class="band small"><p>Made by <a href="https://greeky.org/">Greeky</a>, along with some other small tools. The <a href="https://github.com/MisterZeus/btu-calculator">source code</a> is on GitHub.</p></footer>

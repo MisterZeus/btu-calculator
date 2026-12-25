@@ -42,6 +42,17 @@ The worst half hour of a cloudless 21 July.
 - Electricity used: a unit for every 3.5 of cooling (split) or 2.5 (portable). Typical.
 - Each outside wall has its own windows and direction. The glazing and shading are the same throughout a room. Heated spaces next door count as cool as the room.
 
+## Built: a year's heating
+
+[SAP 2012](https://files.bregroup.com/SAP/SAP-2012_9-92.pdf)'s monthly method, for one room: tables U1, U3, U5 and U6 for the weather, 9a for how much free heat is useful, 9b for cooling while the heating is off, and 9c for the total.
+
+- Heating is off for two equal spells a day, adding up to 24 less the hours heated. SAP uses 7 and 8 hours on weekdays.
+- Medium weight (250 kJ/K for each m² of floor) and average shading (0.77) throughout.
+- Free heat indoors is 5 W for each m² of floor, not the people and appliances set for cooling, which are for a busy moment. Typical.
+- `place` is the last city picked. It stays when the cold-day temperature is changed by hand. Without one, UK average weather is used.
+- The price is today's, for the whole year. Standing charges are left out.
+- It leaves out SAP's adjustments for heating controls and wind.
+
 ## Built: several rooms
 
 Rooms are saved in the browser and added up. Cooling totals say "up to", as rooms peak at different times.
@@ -61,5 +72,4 @@ Rooms are saved in the browser and added up. Cooling totals say "up to", as room
 Nothing is under way. Ideas, roughly in order of use:
 
 1. **Certificate lookup by postcode or address.** The [official service](https://get-energy-performance-data.communities.gov.uk) covers England and Wales. It needs a secret token, which a GitHub page can't hide, so this means a small server. Address data may be used only for energy performance purposes: read the terms first. Certificates give descriptions, not U-values. Scotland has [its own register](https://www.scottishepcregister.org.uk/).
-2. A year's heating cost, from how cold each month is.
-3. Saving and loading rooms as a file, to move between phone and laptop.
+2. Saving and loading rooms as a file, to move between phone and laptop.

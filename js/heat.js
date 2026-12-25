@@ -24,7 +24,7 @@ export const OPT={
 export const WS=[['out','Outside'],['heat','Heated space'],['cold','Unheated space']];
 export const EFF={gas:.85,elec:1,hp:3};
 export const WALLS=['A','B','C','D'];
-export const BASE={mode:'heat',Tc:24,Th:30,turn:'90',shade:'1',people:2,kit:150,ac:'split',pe:32.69,L:4,W:3.6,H:2.5,Ti:21,city:'Manchester',To:-2.7,age:'2',wall:'cavity',wA:'heat',wB:'heat',wC:'heat',wD:'out',Uw:'',gA:0,gB:0,gC:0,gD:2.4,glass:'2.8',doors:'0',ceil:'0',floor:'susp',ach:'1',chim:false,src:'gas',price:10.96,hrs:10,flow:'65',drop:3,warm:1.5,ft:false};
+export const BASE={mode:'heat',Tc:24,Th:30,turn:'90',shade:'1',people:2,kit:150,ac:'split',pe:32.69,L:4,W:3.6,H:2.5,Ti:21,city:'Manchester',place:'Manchester',To:-2.7,age:'2',wall:'cavity',wA:'heat',wB:'heat',wC:'heat',wD:'out',Uw:'',gA:0,gB:0,gC:0,gD:2.4,glass:'2.8',doors:'0',ceil:'0',floor:'susp',ach:'1',chim:false,src:'gas',price:10.96,hrs:10,flow:'65',drop:3,warm:1.5,ft:false};
 export const PRE={
  '1930s semi, living room':{},
  'Victorian terrace, front room':{L:4.2,W:3.8,H:2.8,age:'0',wall:'solid',glass:'4.8',ach:'1.5',chim:true,gD:3.6,turn:'180'},
@@ -55,8 +55,9 @@ export function calc(s,kw=1,kv=1){
  for(const w of WALLS){if(s['w'+w]==='out'){flux[w]=Uw*dT;wallNet[w]=(len[w]*s.H-wins[w])*solid}else if(s['w'+w]==='cold')flux[w]=.85*dT}
  return{U:{wall:Uw,door:Ud,ceil:Uc,floor:Uf},area:{floor:A,door,cold,joins:exp*y},wallNet,flux,p,total:Object.values(p).reduce((a,b)=>a+b,0),dT,len,win,wins,over:outs.some(w=>s['g'+w]>len[w]*s.H)||1.9*s.doors>gross-win};
 }
-export function upgrades(s,t){
- const c=[],add=(n,o)=>c.push([n,t-calc({...s,...o}).total]);
+// How much each change takes off `measure`: the watts needed, or a year's cost
+export function upgrades(s,measure=x=>calc(x).total){
+ const t=measure(s),c=[],add=(n,o)=>c.push([n,t-measure({...s,...o})]);
  if(+s.glass>1.4)add('New double glazing',{glass:'1.4'});
  if(+s.glass>.8)add('High-performance triple glazing',{glass:'0.8'});
  if(!(s.Uw>0)){const k=wallKey(s);if(k==='cavity')add('Fill the cavity walls',{wall:'filled'});if(['solid','sand','granite'].includes(k))add('Insulate the solid walls',{wall:'lined'})}
