@@ -5,11 +5,14 @@ export const UW={ // RdSAP 2012 v9.93 table S6, age bands A to L
  solid:[1.7,1.7,1.7,1.7,1.7,1,.6,.6,.45,.35,.3,.28],
  cavity:[1.5,1.5,1.5,1.5,1.5,1,.6,.6,.45,.35,.3,.28],
  filled:[.7,.7,.7,.7,.7,.4,.35,.35,.45,.35,.3,.28],
+ sand:[2,2,2,2,1.7,1,.6,.6,.45,.35,.3,.28],   // 3 minus 0.002 for each mm, at the usual 500 mm
+ granite:[2.3,2.3,2.3,2.3,1.7,1,.6,.6,.45,.35,.3,.28], // 3.3 minus the same
+ cob:[.8,.8,.8,.8,.8,.8,.6,.6,.45,.35,.3,.28],
  timber:[2.5,1.9,1.9,1,.8,.45,.4,.4,.4,.35,.3,.28],
  lined:[.32,.32,.32,.32,.32,.28,.24,.24,.21,.19,.17,.16]};
 export const OPT={
  age:AGES.map((t,i)=>[i,t]),
- wall:[['auto','Not sure, use typical for the age'],['solid','Solid brick'],['lined','Solid brick, 100 mm insulation added'],['cavity','Cavity, as built'],['filled','Cavity, filled with insulation'],['timber','Timber frame']],
+ wall:[['auto','Not sure, use typical for the age'],['solid','Solid brick'],['sand','Sandstone or limestone'],['granite','Granite or whinstone'],['lined','Solid brick or stone, 100 mm insulation added'],['cob','Cob'],['cavity','Cavity, as built'],['filled','Cavity, filled with insulation'],['timber','Timber frame']],
  glass:[['4.8','Single'],['2.9','Single with secondary glazing'],['2.8','Double, before 2002'],['2','Double, 2002 to 2021'],['1.4','Double, 2022 or later'],['2.1','Triple, before 2002'],['0.8','Triple, high performance']],
  ceil:[['0','Heated room or flat'],['2.3','Loft, no insulation'],['0.68','Loft, 50 mm insulation'],['0.4','Loft, 100 mm insulation'],['0.3','Loft, 150 mm insulation'],['0.21','Loft, 200 mm insulation'],['0.16','Loft, 270 mm insulation'],['0.14','Loft, 300 mm insulation'],['2.30','Flat or sloping roof, no insulation'],['0.35','Flat or sloping roof, insulated']],
  floor:[['heated','Heated room or flat'],['solid','Solid ground floor'],['solidI','Solid ground floor, 100 mm insulation'],['susp','Suspended timber floor'],['suspI','Suspended timber floor, 100 mm insulation'],['over','Garage or passage']],
@@ -19,12 +22,12 @@ export const OPT={
 export const WS=[['out','Outside'],['heat','Heated space'],['cold','Unheated space']];
 export const EFF={gas:.85,elec:1,hp:3};
 export const WALLS=['A','B','C','D'];
-export const BASE={L:4,W:3.6,H:2.5,Ti:21,city:'-2.7',To:-2.7,age:'2',wall:'cavity',wA:'heat',wB:'heat',wC:'heat',wD:'out',Uw:'',Aw:2.4,glass:'2.8',doors:'0',ceil:'0',floor:'susp',ach:'1',chim:false,src:'gas',price:10.96,hrs:10,flow:'65',drop:3,warm:1.5,ft:false};
+export const BASE={mode:'heat',Tc:24,Th:30,face:'180',shade:'1',people:2,kit:150,ac:'split',pe:32.69,L:4,W:3.6,H:2.5,Ti:21,city:'-2.7',To:-2.7,age:'2',wall:'cavity',wA:'heat',wB:'heat',wC:'heat',wD:'out',Uw:'',Aw:2.4,glass:'2.8',doors:'0',ceil:'0',floor:'susp',ach:'1',chim:false,src:'gas',price:10.96,hrs:10,flow:'65',drop:3,warm:1.5,ft:false};
 export const PRE={
  '1930s semi, living room':{},
- 'Victorian terrace, front room':{L:4.2,W:3.8,H:2.8,age:'0',wall:'solid',Aw:3.6,glass:'4.8',ach:'1.5',chim:true},
- 'Top-floor bedroom':{L:3.6,W:3.2,H:2.4,Ti:18,age:'4',wall:'filled',wB:'heat',wC:'out',Aw:1.8,glass:'2',ceil:'0.4',floor:'heated'},
- 'New-build bedroom':{L:3.4,W:3,H:2.4,Ti:18,age:'11',wall:'cavity',Aw:1.6,glass:'1.4',floor:'heated',ach:'0.5'}};
+ 'Victorian terrace, front room':{L:4.2,W:3.8,H:2.8,age:'0',wall:'solid',Aw:3.6,glass:'4.8',ach:'1.5',chim:true,face:'270'},
+ 'Top-floor bedroom':{L:3.6,W:3.2,H:2.4,Ti:18,age:'4',wall:'filled',wB:'heat',wC:'out',Aw:1.8,glass:'2',ceil:'0.4',floor:'heated',face:'225',people:1,kit:50},
+ 'New-build bedroom':{L:3.4,W:3,H:2.4,Ti:18,age:'11',wall:'cavity',Aw:1.6,glass:'1.4',floor:'heated',ach:'0.5',people:1,kit:50}};
 export const NAME={walls:'Outside walls',windows:'Windows',doors:'Outside doors',inner:'Walls to unheated spaces',ceil:'Ceiling and roof',floor:'Floor',joins:'Corners and junctions',air:'Draughts and fresh air'};
 export const wallKey=s=>s.wall!=='auto'?s.wall:+s.age<2?'solid':'cavity';
 export function groundU(kind,A,P){ // BS EN ISO 13370, as used in RdSAP
@@ -43,13 +46,16 @@ export function calc(s,kw=1,kv=1){
  const Uc=+s.ceil,Uf=s.floor==='heated'?0:s.floor==='over'?1.2:groundU(s.floor,A,per);
  const y=age<9?.15:age<10?.11:.08,exp=gross+(Uc?A:0)+(Uf?A:0);
  const p={walls:net*Uw*dT*kw,windows:win*s.glass*dT,doors:door*Ud*dT,inner:cold*1.7*.5*dT,ceil:A*Uc*dT,floor:A*Uf*dT,joins:exp*y*dT,air:.33*(s.ach*A*s.H*kv+(s.chim?80:0))*dT};
- return{p,total:Object.values(p).reduce((a,b)=>a+b,0),dT,A,len,gross,win,Uw,Uf,over:s.Aw+1.9*s.doors>gross};
+ // What each surface loses per square metre, for the picture
+ const flux={win:s.glass*dT,ceil:Uc*dT,floor:Uf*dT},wallNet={};
+ for(const w of WALLS){if(s['w'+w]==='out'){flux[w]=Uw*dT;wallNet[w]=gross?net*len[w]*s.H/gross:0}else if(s['w'+w]==='cold')flux[w]=.85*dT}
+ return{U:{wall:Uw,door:Ud,ceil:Uc,floor:Uf},area:{floor:A,door,cold,joins:exp*y},wallNet,flux,p,total:Object.values(p).reduce((a,b)=>a+b,0),dT,len,win,over:s.Aw+1.9*s.doors>gross};
 }
 export function upgrades(s,t){
  const c=[],add=(n,o)=>c.push([n,t-calc({...s,...o}).total]);
  if(+s.glass>1.4)add('New double glazing',{glass:'1.4'});
  if(+s.glass>.8)add('High-performance triple glazing',{glass:'0.8'});
- if(!(s.Uw>0)){const k=wallKey(s);if(k==='cavity')add('Fill the cavity walls',{wall:'filled'});if(k==='solid')add('Insulate the solid walls',{wall:'lined'})}
+ if(!(s.Uw>0)){const k=wallKey(s);if(k==='cavity')add('Fill the cavity walls',{wall:'filled'});if(['solid','sand','granite'].includes(k))add('Insulate the solid walls',{wall:'lined'})}
  if(+s.ceil>.16)add(+s.ceil===.35||s.ceil==='2.30'?'Insulate the roof to a high standard':'Top the loft up to 300 mm',{ceil:'0.14'});
  if(s.floor==='solid'||s.floor==='susp')add('Insulate the floor',{floor:s.floor+'I'});
  if(+s.ach>.5)add('Draught-proof by one level',{ach:s.ach-.5});

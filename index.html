@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>BTU Calculator: how much heat does your room need?</title>
-  <meta name="description" content="Work out how many BTUs or watts a room in a UK home needs, see where the heat escapes, and compare insulation, glazing and draught-proofing.">
+  <title>BTU Calculator: heating and cooling for UK rooms</title>
+  <meta name="description" content="Work out how many BTUs or watts of heating or cooling a room in a UK home needs, see where heat gets out or in, and compare insulation, glazing and shade.">
   <meta http-equiv="Content-Security-Policy"
     content="default-src 'self'; script-src 'self' https://gc.zgo.at; style-src 'self'; img-src 'self' data: https://greeky.goatcounter.com; connect-src 'self' https://greeky.report-uri.com https://greeky.goatcounter.com; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'">
   <script type="text/json" id="csp-report-uri">
@@ -15,8 +15,8 @@
   <link rel="canonical" href="https://greeky.org/btu-calculator/">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://greeky.org/btu-calculator/">
-  <meta property="og:title" content="BTU Calculator: how much heat does your room need?">
-  <meta property="og:description" content="Work out how many BTUs or watts a room in a UK home needs, see where the heat escapes, and compare insulation, glazing and draught-proofing.">
+  <meta property="og:title" content="BTU Calculator: heating and cooling for UK rooms">
+  <meta property="og:description" content="Work out how many BTUs or watts of heating or cooling a room in a UK home needs, see where heat gets out or in, and compare insulation, glazing and shade.">
   <meta property="og:image" content="https://greeky.org/btu-calculator/og-image.png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
@@ -25,16 +25,18 @@
   <link rel="stylesheet" href="style.css">
   <link rel="modulepreload" href="js/abbr-tips.js">
   <link rel="modulepreload" href="js/age.js">
+  <link rel="modulepreload" href="js/cool.js">
   <link rel="modulepreload" href="js/epc.js">
   <link rel="modulepreload" href="js/heat.js">
   <link rel="modulepreload" href="js/room.js">
+  <link rel="modulepreload" href="js/rooms.js">
   <script data-goatcounter="https://greeky.goatcounter.com/count" async
     src="https://gc.zgo.at/count.v5.js"
     integrity="sha384-atnOLvQb9t+jTSipvd75X2yginT4PjVbqDdlJAmxMm+wYElFmeR6EmLP5bYeoRVQ"
     crossorigin="anonymous"></script>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 16%22%3E%3Cpath fill=%22%23f2703f%22 d=%22M8 1l7 6v8H1V7z%22/%3E%3Cpath fill=%22%230e3d46%22 d=%22M6 9h4v6H6z%22/%3E%3C/svg%3E">
 </head>
-<body>
+<body data-mode="heat">
 <header id="top" class="band">
 <a class="source-link" href="https://github.com/MisterZeus/btu-calculator"><svg
       aria-hidden="true" focusable="false" viewBox="0 0 16 16" width="16" height="16"><path fill="currentColor"
@@ -42,13 +44,14 @@
 <div class="in">
  <div>
   <h1>BTU Calculator</h1>
-  <p class="lead">How much heat a room in a UK home needs, and where it goes.</p>
+  <p class="lead">How much heating or cooling a room in a UK home needs, and why.</p>
+  <div class="modes" role="group" aria-label="What to work out"><button data-m="heat" aria-pressed="true">Heating</button><button data-m="cool" aria-pressed="false">Cooling</button></div>
   <div id="big" aria-live="polite"></div>
   <p id="sub"></p><p id="range"></p>
  </div>
  <div>
-  <svg id="pic" role="img" aria-label="Cutaway of the room, each surface coloured by how much heat it loses"></svg>
-  <p class="small onDeep">Hotter colour means more heat lost per square metre. Tap a wall to change what is behind it.</p>
+  <svg id="pic" role="img" aria-label="Cutaway of the room, each surface coloured by how much heat passes through it"></svg>
+  <p class="small onDeep">Hotter colour means more heat <span class="heat">lost</span><span class="cool">let in</span> per square metre. Tap a wall to change what is behind it.</p>
  </div>
 </div></header>
 <main>
@@ -61,9 +64,11 @@
    <label><span>Length <i data-u="m"></i></span><input id="L" type="number" inputmode="decimal" step="any"></label>
    <label><span>Width <i data-u="m"></i></span><input id="W" type="number" inputmode="decimal" step="any"></label>
    <label><span>Ceiling height <i data-u="m"></i></span><input id="H" type="number" inputmode="decimal" step="any"></label>
-   <label><span>Room temperature (°C)</span><input id="Ti" type="number" inputmode="decimal" step="any"></label>
-   <label class="w">Cold day for<select id="city"></select></label>
-   <label class="w"><span>Outside temperature (°C)</span><input id="To" type="number" inputmode="decimal" step="any"></label>
+   <label class="heat"><span>Room temperature (°C)</span><input id="Ti" type="number" inputmode="decimal" step="any"></label>
+   <label class="cool"><span>Room temperature (°C)</span><input id="Tc" type="number" inputmode="decimal" step="any"></label>
+   <label class="w cool"><span>Hottest it gets outside (°C)</span><input id="Th" type="number" inputmode="decimal" step="any"></label>
+   <label class="w heat">Cold day for<select id="city"></select></label>
+   <label class="w heat"><span>Outside temperature (°C)</span><input id="To" type="number" inputmode="decimal" step="any"></label>
   </div></fieldset>
   <fieldset><legend>Walls</legend><div class="g">
    <form id="pcForm" class="w"><label for="pc">Not sure how old it is? Try your postcode</label>
@@ -78,6 +83,8 @@
   <fieldset><legend>Windows and doors</legend><div class="g">
    <label class="w"><span>Total window area <i data-u="m²"></i></span><input id="Aw" type="number" inputmode="decimal" step="any"></label>
    <label class="w">Glazing<select id="glass"></select></label>
+   <label class="w cool">Windows face<select id="face"></select></label>
+   <label class="w cool">Sunshade in use<select id="shade"></select></label>
    <label class="w">Outside doors in this room<select id="doors"><option>0<option>1<option>2</select></label>
   </div><p class="small dim after8">Count patio and glazed doors as window area.</p></fieldset>
   <fieldset><legend>Above, below and draughts</legend><div class="g">
@@ -86,16 +93,24 @@
    <label class="w">Draughts<select id="ach"></select></label>
    <label class="ck w"><input id="chim" type="checkbox">Open chimney, not blocked</label>
   </div></fieldset>
+  <fieldset class="cool"><legend>People and appliances</legend><div class="g">
+   <label>People in the room<input id="people" type="number" inputmode="numeric" step="1"></label>
+   <label>Appliances (watts)<input id="kit" type="number" inputmode="decimal" step="any"></label>
+  </div><p class="small dim after8">Count what’s on at once: a TV is about 100 W, a gaming PC 300 to 500 W.</p></fieldset>
  </div>
 </section>
 <section id="lossB" class="band"><div class="two">
- <div><h2>Where the heat goes</h2><div id="loss" class="bars"></div></div>
+ <div><h2>Where the heat <span class="heat">goes</span><span class="cool">comes from</span></h2><div id="loss" class="bars"></div></div>
  <div><h2>What would cut it most</h2><div id="save" class="bars"></div>
  <p class="small dim after">Each is worked out on its own, so savings don’t simply add up. Get advice on damp and ventilation before insulating walls or sealing a room.</p></div>
 </div></section>
 
-<section class="band"><h2>Choosing and running a heater</h2>
- <div class="ctl">
+<section class="band"><h2>Choosing and running <span class="heat">a heater</span><span class="cool">air conditioning</span></h2>
+ <div class="ctl cool">
+  <label>Work out the cost for<select id="ac"></select></label>
+  <label>Electricity price (pence per kWh)<input id="pe" type="number" inputmode="decimal" step="any"></label>
+ </div>
+ <div class="ctl heat">
   <label>Heated by<select id="src"></select></label>
   <label>Price (pence per kWh)<input id="price" type="number" inputmode="decimal" step="any"></label>
   <label>Hours heated a day<input id="hrs" type="number" inputmode="decimal" step="any"></label>
@@ -105,7 +120,15 @@
  </div>
  <div id="cost"></div>
  <p class="small dim after18">Prices start at the average January to March 2027 price cap rates, 10.96p for gas and 32.69p for electricity. Change them to match your bill. Standing charges are left out.</p>
+ <p class="small dim after18 cool">Shade the windows first, and open them whenever it’s cooler outside than in. Both can save you needing a unit at all.</p>
 </section>
+
+<section id="roomB" class="band"><h2>Add up your rooms</h2><div class="two">
+ <div><p>Save this room, then describe the next one. Rooms are kept in this browser only.</p>
+  <form id="roomForm"><label for="roomName">Name of this room</label><div class="pc"><input id="roomName" maxlength="40" placeholder="Living room"><button>Save room</button></div></form>
+  <p id="roomSaid" class="small" aria-live="polite"></p></div>
+ <div><ul id="rooms"></ul><p id="roomSum"></p></div>
+</div></section>
 
 <section id="epcB" class="band"><div class="two">
  <div><h2>Use your energy certificate</h2>
@@ -122,11 +145,17 @@
   <p>One watt is 3.412 <abbr title="British thermal units: one warms a pound of water by one degree Fahrenheit">BTU</abbr> per hour. Heater shops often write just “BTU”.</p></div>
  <div class="stackp">
   <p>The likely range allows walls to be 20% better or worse than assumed and draughts 40%. Measured homes vary a lot, even within one wall type.</p>
-  <p>Sun, people and appliances are ignored, as heaters are sized for a cold night. The warm-up figure is a rough allowance of 12 watt-hours per square metre of floor for each degree.</p>
+  <p>For heating, sun, people and appliances are ignored, as heaters are sized for a cold night. The warm-up figure is a rough allowance of 12 watt-hours per square metre of floor for each degree.</p>
   <p>A postcode suggests an age from council tax records for the few hundred homes around it, not for your own. Only the first half, such as M20, is used to fetch the records.</p>
   <p>Use it to compare options or choose a heater. A boiler or heat pump for the whole home needs a room-by-room survey.</p></div>
+ <div class="stackp">
+  <p>Cooling is worked out through a cloudless day in late July, half an hour at a time, and shows the worst moment. Sunshine comes from a standard clear-sky sum, with the sun’s height for your city. Nearby trees and buildings aren’t counted. Heated spaces next door are taken to be as cool as the room.</p>
+  <p>Cooling is less certain than heating. Its range allows 30% less or 20% more sun, as well as the changes in walls and draughts.</p></div>
+ <div class="stackp">
+  <p>Rooms soak up heat and give it out later, so sunshine is averaged over three hours. That, the warmth of a sunny roof, and the 10°C drop in temperature overnight are rough allowances.</p>
+  <p>Each person adds about 115 watts. Drying the air assumes ordinary summer humidity.</p></div>
  </div>
- <p class="small dim after22">Sources: wall and loft U-values, <a href="https://bregroup.com/documents/d/bre-group/rdsap_2012_9-93">BRE RdSAP 2012 v9.93</a>. Most glazing and door U-values, <a href="https://bregroup.com/documents/d/bre-group/rdsap-10-specification-10-06-2025">BRE RdSAP 10</a>. Cold-day temperatures (colder than this for about 1% of hours), <a href="https://heatloadcalculator.mcscertified.com/docs/reference-sources/design-conditions">MCS, from CIBSE Guide A</a>. Building ages, <a href="https://www.gov.uk/government/statistics/council-tax-stock-of-properties-2026">Valuation Office council tax statistics, 2026</a>, matched to postcodes with the <a href="https://geoportal.statistics.gov.uk/">ONS postcode lookup</a>. Contains public sector information licensed under the <a href="https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/">Open Government Licence v3.0</a>, OS data © Crown copyright and database right, and Royal Mail data © Royal Mail copyright and database right. Draught levels, inner walls, insulated flat roofs, garage floors and high-performance triple glazing are typical values.</p>
+ <p class="small dim after22">Sources: wall and loft U-values, <a href="https://bregroup.com/documents/d/bre-group/rdsap_2012_9-93">BRE RdSAP 2012 v9.93</a>. Most glazing and door U-values, <a href="https://bregroup.com/documents/d/bre-group/rdsap-10-specification-10-06-2025">BRE RdSAP 10</a>. Cold-day temperatures (colder than this for about 1% of hours), <a href="https://heatloadcalculator.mcscertified.com/docs/reference-sources/design-conditions">MCS, from CIBSE Guide A</a>. Building ages, <a href="https://www.gov.uk/government/statistics/council-tax-stock-of-properties-2026">Valuation Office council tax statistics, 2026</a>, matched to postcodes with the <a href="https://geoportal.statistics.gov.uk/">ONS postcode lookup</a>. Contains public sector information licensed under the <a href="https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/">Open Government Licence v3.0</a>, OS data © Crown copyright and database right, and Royal Mail data © Royal Mail copyright and database right. Sunshine, the <a href="https://bigladdersoftware.com/epx/docs/8-3/engineering-reference/climate-calculations.html">ASHRAE clear-sky model</a>. Sunshades, <a href="https://files.bregroup.com/bre-co-uk-file-library-copy/filelibrary/SAP/2016/CONSP-14---Appendix-P---V1_0.pdf">SAP, table P3</a>. Air blown out by portables, <a href="https://www.energy.gov/sites/prod/files/2014/05/f15/pac_tp_noda.pdf">US Department of Energy tests</a>. Stone walls are taken as 500 mm thick. Air conditioner efficiency, draught levels, inner walls, insulated flat roofs, garage floors and high-performance triple glazing are typical values.</p>
 </section>
 </main>
 <footer class="band small"><p>Made by <a href="https://greeky.org/">Greeky</a>, along with some other small tools. The <a href="https://github.com/MisterZeus/btu-calculator">source code</a> is on GitHub.</p></footer>

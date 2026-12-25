@@ -21,11 +21,34 @@ Heat needed = what the room loses at a steady temperature, in watts. One watt is
 - **Warm-up:** 12 Wh per m² of floor per degree. A rough allowance.
 - **Radiators:** output changes with (water minus room)^1.3, against the usual 50°C rating.
 - **Prices:** average direct debit price cap, January to March 2027.
-- Stone walls aren't covered yet: they vary with thickness.
+- **Stone walls:** RdSAP's sums, 3.0 (sandstone, limestone) or 3.3 (granite, whinstone) minus 0.002 for each mm, at its usual 500 mm. Thicker walls can use the known U-value box. Cob is from table S6.
+
+## Built: cooling
+
+The worst half hour of a cloudless 21 July.
+
+| Part | Sum | Source |
+|---|---|---|
+| Sunshine | Clear-sky direct, sky and ground-reflected light, by hour, latitude and direction | [ASHRAE clear-sky model](https://bigladdersoftware.com/epx/docs/8-3/engineering-reference/climate-calculations.html), July values. Tends to read high |
+| Through windows | area × 0.7 for the frame × 0.9 × the glazing's share let in × shading | RdSAP 10 table 24; [SAP table P3](https://files.bregroup.com/bre-co-uk-file-library-copy/filelibrary/SAP/2016/CONSP-14---Appendix-P---V1_0.pdf) for shading. High-performance triple is typical |
+| Walls and roof | area × U × difference, with the outside warmed by the sun | Absorbs 0.6 on walls and 0.8 on flat roofs, 0.4 for lofts: rough |
+| Fresh air | As for heating, plus drying it from 10 g/kg to half humidity | Typical |
+| People | 115 W each | CIBSE Guide A, seated |
+| One-hose portables | 450 m³ an hour of extra outside air | [US Department of Energy tests](https://www.energy.gov/sites/prod/files/2014/05/f15/pac_tp_noda.pdf), 254 to 286 cubic feet a minute |
+
+- Sunshine is averaged over three hours, for the heat that walls and furniture soak up. Rough.
+- Outside air swings by 10°C, hottest about 3pm on the clock. Rough.
+- **Likely range:** sun 30% less to 20% more, walls 20%, draughts 40%. A judgement.
+- Electricity used: a unit for every 3.5 of cooling (split) or 2.5 (portable). Typical.
+- All the window area counts as being on one wall. Heated spaces next door count as cool as the room.
+
+## Built: several rooms
+
+Rooms are saved in the browser and added up. Cooling totals say "up to", as rooms peak at different times.
 
 ## Decisions
 
-- UK homes first. Heating first, cooling later.
+- UK homes first.
 - The energy certificate is pasted in. Nothing to host, and nothing leaves the browser.
 
 - **Building ages** are council tax counts for the small area (LSOA) around a postcode, in England and Wales. They're split into a file for each postcode district, so the full postcode never leaves the page. The page offers up to three periods with their shares, rather than choosing. Picking one sets the wall type to typical for that age.
@@ -35,6 +58,9 @@ Heat needed = what the room loses at a steady temperature, in watts. One watt is
 
 ## Next
 
+Nothing is under way. Ideas, roughly in order of use:
+
 1. **Certificate lookup by postcode or address.** The [official service](https://get-energy-performance-data.communities.gov.uk) covers England and Wales. It needs a secret token, which a GitHub page can't hide, so this means a small server. Address data may be used only for energy performance purposes: read the terms first. Certificates give descriptions, not U-values. Scotland has [its own register](https://www.scottishepcregister.org.uk/).
-2. **Cooling.** Adds sun through windows (direction and shading), people, appliances and humidity.
-3. Stone walls, and several rooms added up.
+2. Windows on more than one wall, each facing its own way.
+3. A year's heating cost, from how cold each month is.
+4. Saving and loading rooms as a file, to move between phone and laptop.
