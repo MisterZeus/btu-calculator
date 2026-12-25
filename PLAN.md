@@ -60,6 +60,11 @@ Rooms are saved in the browser and added up. Cooling totals say "up to", as room
 ## Decisions
 
 - UK homes first.
+- **Room types** set the temperature in MCS's design table (from CIBSE), which is higher for some rooms in homes built since 2007. If the age changes, the temperature follows, unless it was changed by hand. Types don't change the draughts: published figures run from 0.5 to 3 air changes an hour for a bathroom.
+- **Draughts** are nothing in a room with no outside wall, roof or ground floor, as MCS does. An open chimney still counts.
+- **Radiator sizes** are 600 mm high, from [Stelrad's EN 442 figures](https://www.stelrad.com/wp-content/uploads/2022/04/28968_Stelrad-HS_ClassicCompact_Web-1.pdf): 923 W a metre single (n 1.29), 1,732 W double (n 1.33), rounded up to a length that's sold.
+- **Air conditioner sizes** are the common ones, a typical list. The page warns against going far bigger.
+- Looked at in other calculators and left out: L-shaped rooms, a copied summary, two-hose portables, shop links, email, step-by-step screens, and flat extras for north-facing rooms or kitchens.
 - The energy certificate is pasted in. Nothing to host, and nothing leaves the browser.
 
 - **Building ages** are council tax counts for the small area (LSOA) around a postcode, in England and Wales. They're split into a file for each postcode district, so the full postcode never leaves the page. The page offers up to three periods with their shares, rather than choosing. Picking one sets the wall type to typical for that age.

@@ -85,3 +85,5 @@ summary{min-height:48px;padding:12px 0;font-weight:700;font-size:18px;cursor:poi
 #how details div{display:grid;gap:12px;max-width:70ch;padding-bottom:20px}#how ul{margin:0;padding-left:20px;display:grid;gap:6px}
 #fileB{background:light-dark(#dff0ee,#10302f)}#fileB p{max-width:62ch}
 .files{display:flex;flex-wrap:wrap;gap:12px;margin:18px 0 12px}
+/* Buttons that add a window */
+.add{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px}.add button{padding:8px 10px;font-size:15px}

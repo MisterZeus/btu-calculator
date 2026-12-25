@@ -1,6 +1,6 @@
 // The cooling sums, for a clear day in late July. No DOM. Everything is metric, and in watts.
 // Works through the day half an hour at a time and keeps the worst moment.
-import {WALLS,CITIES,calc} from './heat.js';
+import {WALLS,CITIES,calc,airflow} from './heat.js';
 
 export const FACES=[['0','North'],['45','North-east'],['90','East'],['135','South-east'],['180','South'],['225','South-west'],['270','West'],['315','North-west']];
 export const SHADES=[['1','Nothing'],['0.85','Dark curtains or roller blind'],['0.6','Light curtains or roller blind'],['0.7','Light slatted blind'],['0.24','Closed white shutters outside']]; // SAP table P3
@@ -31,7 +31,7 @@ export const facing=s=>Object.fromEntries(ROUND.map((w,i)=>[w,(+s.turn+90*i)%360
 export const turnFor=(w,face)=>String((+face-90*ROUND.indexOf(w)+360)%360);
 export function cool(s,kw=1,kv=1,ks=1){
  const base=calc(s),{U,area}=base,lat=CITIES[s.place]?.[1]||53,face=facing(s),damp=Math.max(0,10-moisture(s.Tc));
- const flow=(s.ach*area.floor*s.H*kv+(s.chim?80:0)),letIn=.7*.9*GAIN[s.glass]*s.shade*ks;
+ const flow=airflow(s,kv),letIn=.7*.9*GAIN[s.glass]*s.shade*ks;
  let best;
  for(let hour=5;hour<=21;hour+=.5){
   const To=outside(hour,s.Th),dT=Math.max(0,To-s.Tc),warm=(q,soak)=>Math.max(0,To+q*soak*.04-s.Tc); // sun-warmed outer surfaces

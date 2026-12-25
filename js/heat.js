@@ -12,7 +12,11 @@ export const UW={ // RdSAP 2012 v9.93 table S6, age bands A to L
  lined:[.32,.32,.32,.32,.32,.28,.24,.24,.21,.19,.17,.16]};
 // Outside on a cold day (99% of hours are warmer) in °C, and latitude. Made by tools/cities.py
 export const CITIES={'Aberdeen':[-3.2,57.1],'Belfast':[-1.5,54.6],'Birmingham':[-3.2,52.5],'Bournemouth':[-3.4,50.7],'Bradford':[-2.5,53.8],'Brighton':[-1.7,50.8],'Bristol':[-1.5,51.5],'Cardiff':[-1.5,51.5],'Coventry':[-3.2,52.4],'Derby':[-2.4,52.9],'Edinburgh':[-3.2,55.9],'Glasgow':[-3.5,55.9],'Hull':[-1.9,53.8],'Leeds':[-1.9,53.8],'Leicester':[-3.2,52.6],'Liverpool':[-2.7,53.4],'London':[-1.7,51.5],'Luton':[-1.7,51.9],'Manchester':[-2.7,53.5],'Milton Keynes':[-2.9,52],'Newcastle':[-2,55],'Northampton':[-3.2,52.2],'Norwich':[-3.1,52.6],'Nottingham':[-2.4,53],'Plymouth':[-0.2,50.4],'Portsmouth':[-3.4,50.8],'Reading':[-1.7,51.5],'Sheffield':[-2.7,53.4],'Southampton':[-3.4,50.9],'Stoke-on-Trent':[-2.7,53],'Swindon':[-2.9,51.6],'Wolverhampton':[-3.2,52.6]};
+// The temperature MCS designs for in each kind of room: homes up to 2006, then newer ones
+const USUAL={living:[21,21],dining:[21,21],study:[21,21],kitchen:[18,21],bedroom:[18,21],bathroom:[22,22],hall:[18,21]};
+export const usual=(kind,age)=>USUAL[kind]?.[+age<10?0:1];
 export const OPT={
+ kind:[['living','Living room'],['dining','Dining room'],['kitchen','Kitchen'],['bedroom','Bedroom'],['bathroom','Bathroom'],['study','Study'],['hall','Hall or landing'],['other','Something else']],
  age:AGES.map((t,i)=>[i,t]),
  wall:[['auto','Not sure: use the usual type for its age'],['solid','Solid brick'],['sand','Sandstone or limestone'],['granite','Granite or whinstone'],['lined','Solid brick or stone, 100 mm insulation added'],['cob','Cob'],['cavity','Cavity, unchanged since it was built'],['filled','Cavity, filled with insulation later'],['timber','Timber frame']],
  glass:[['4.8','Single'],['2.9','Single with secondary glazing'],['2.8','Double, before 2002'],['2','Double, 2002 to 2021'],['1.4','Double, 2022 or later'],['2.1','Triple, before 2002'],['0.8','Triple, high performance']],
@@ -24,12 +28,12 @@ export const OPT={
 export const WS=[['out','Outside'],['heat','Heated room'],['cold','Unheated space']];
 export const EFF={gas:.85,elec:1,hp:3};
 export const WALLS=['A','B','C','D'];
-export const BASE={mode:'heat',Tc:24,Th:30,turn:'90',shade:'1',people:2,kit:150,ac:'split',pe:32.69,L:4,W:3.6,H:2.5,Ti:21,city:'Manchester',place:'Manchester',To:-2.7,age:'2',wall:'cavity',wA:'heat',wB:'heat',wC:'heat',wD:'out',Uw:'',gA:0,gB:0,gC:0,gD:2.4,glass:'2.8',doors:'0',ceil:'0',floor:'susp',ach:'1',chim:false,src:'gas',price:10.96,hrs:10,flow:'65',drop:3,warm:1.5,ft:false};
+export const BASE={mode:'heat',Tc:24,Th:30,turn:'90',shade:'1',people:2,kit:150,ac:'split',pe:32.69,kind:'living',L:4,W:3.6,H:2.5,Ti:21,city:'Manchester',place:'Manchester',To:-2.7,age:'2',wall:'cavity',wA:'heat',wB:'heat',wC:'heat',wD:'out',Uw:'',gA:0,gB:0,gC:0,gD:2.4,glass:'2.8',doors:'0',ceil:'0',floor:'susp',ach:'1',chim:false,src:'gas',price:10.96,hrs:10,flow:'65',drop:3,warm:1.5,ft:false};
 export const PRE={
  '1930s semi, living room':{},
  'Victorian terrace, front room':{L:4.2,W:3.8,H:2.8,age:'0',wall:'solid',glass:'4.8',ach:'1.5',chim:true,gD:3.6,turn:'180'},
- 'Top-floor bedroom':{L:3.6,W:3.2,H:2.4,Ti:18,age:'4',wall:'filled',wB:'heat',wC:'out',glass:'2',ceil:'0.4',floor:'heated',gC:1,gD:.8,turn:'45',people:1,kit:50},
- 'New-build bedroom':{L:3.4,W:3,H:2.4,Ti:18,age:'11',wall:'cavity',gD:1.6,glass:'1.4',floor:'heated',ach:'0.5',people:1,kit:50}};
+ 'Top-floor bedroom':{kind:'bedroom',L:3.6,W:3.2,H:2.4,Ti:18,age:'4',wall:'filled',wB:'heat',wC:'out',glass:'2',ceil:'0.4',floor:'heated',gC:1,gD:.8,turn:'45',people:1,kit:50},
+ 'New-build bedroom':{kind:'bedroom',L:3.4,W:3,H:2.4,Ti:21,age:'11',wall:'cavity',gD:1.6,glass:'1.4',floor:'heated',ach:'0.5',people:1,kit:50}};
 export const NAME={walls:'Outside walls',windows:'Windows',doors:'Outside doors',inner:'Walls next to unheated spaces',ceil:'Ceiling and roof',floor:'Floor',joins:'Corners and joins',air:'Draughts and fresh air'};
 export const wallKey=s=>s.wall!=='auto'?s.wall:+s.age<2?'solid':'cavity';
 export function groundU(kind,A,P){ // BS EN ISO 13370, as used in RdSAP
@@ -39,6 +43,9 @@ export function groundU(kind,A,P){ // BS EN ISO 13370, as used in RdSAP
  const d=w+g*.21,Ug=2*g*Math.log(Math.PI*B/d+1)/(Math.PI*B+d),Ux=(2*.3*1.5)/B+1450*.003*5*.05/B;
  return 1/(2*.17+.2+ins+1/(Ug+Ux));
 }
+// Air coming in, in m³ an hour. A room with nothing to the outside has no draughts of its own (as MCS)
+export const inside=s=>!WALLS.some(w=>s['w'+w]==='out')&&!+s.ceil&&s.floor==='heated';
+export const airflow=(s,kv=1)=>(inside(s)?0:s.ach*s.L*s.W*s.H*kv)+(s.chim?80:0);
 export function calc(s,kw=1,kv=1){
  const dT=Math.max(0,s.Ti-s.To),A=s.L*s.W,len={A:s.L,C:s.L,B:s.W,D:s.W},age=+s.age;
  const outs=WALLS.filter(w=>s['w'+w]==='out'),gross=outs.reduce((t,w)=>t+len[w]*s.H,0),per=outs.reduce((t,w)=>t+len[w],0);
@@ -49,7 +56,7 @@ export function calc(s,kw=1,kv=1){
  const cold=WALLS.filter(w=>s['w'+w]==='cold').reduce((t,w)=>t+len[w]*s.H,0);
  const Uc=+s.ceil,Uf=s.floor==='heated'?0:s.floor==='over'?1.2:groundU(s.floor,A,per);
  const y=age<9?.15:age<10?.11:.08,exp=gross+(Uc?A:0)+(Uf?A:0);
- const p={walls:net*Uw*dT*kw,windows:win*s.glass*dT,doors:door*Ud*dT,inner:cold*1.7*.5*dT,ceil:A*Uc*dT,floor:A*Uf*dT,joins:exp*y*dT,air:.33*(s.ach*A*s.H*kv+(s.chim?80:0))*dT};
+ const p={walls:net*Uw*dT*kw,windows:win*s.glass*dT,doors:door*Ud*dT,inner:cold*1.7*.5*dT,ceil:A*Uc*dT,floor:A*Uf*dT,joins:exp*y*dT,air:.33*airflow(s,kv)*dT};
  // What each surface loses per square metre, for the picture
  const flux={win:s.glass*dT,ceil:Uc*dT,floor:Uf*dT},wallNet={};
  for(const w of WALLS){if(s['w'+w]==='out'){flux[w]=Uw*dT;wallNet[w]=(len[w]*s.H-wins[w])*solid}else if(s['w'+w]==='cold')flux[w]=.85*dT}

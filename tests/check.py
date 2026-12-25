@@ -146,6 +146,49 @@ with sync_playwright() as p:
     page.click('text=1930s semi, living room')
     assert page.inner_text('#yearCost') == f"£{round(y['base']['cost'])} a year" and page.locator('#months .b').count() == 8
 
+    # Room types set the usual temperature, which follows the building's age unless changed by hand
+    page.click('text=1930s semi, living room')
+    page.select_option('#kind', 'bathroom')
+    assert page.input_value('#Ti') == '22'
+    page.select_option('#kind', 'bedroom')
+    assert page.input_value('#Ti') == '18'
+    page.select_option('#age', '10')
+    assert page.input_value('#Ti') == '21'
+    page.fill('#Ti', '19')
+    page.select_option('#age', '2')
+    page.select_option('#kind', 'other')
+    assert page.input_value('#Ti') == '19'
+
+    # One tap adds a window, in feet too
+    page.click('#winD [data-add="0"]')
+    page.click('#winD >> text=+ Medium')
+    page.click('#winD >> text=+ Small')
+    assert page.input_value('#gD') == '1.9'
+    page.click('#units')
+    page.click('#winD >> text=+ Small')
+    assert page.input_value('#gD') == '25.8'
+    page.click('#units')
+    assert page.input_value('#gD') == '2.4'
+
+    # Radiators, against Stelrad's own table: 600 x 1000 double is 1732 W and single 923 W at 50 degrees
+    size = page.evaluate("""async () => { const {radiator: r, nextSize: n} = await import('./js/sizes.js');
+        return [r(1732, 50, 'double'), r(1733, 50, 'double'), r(923, 50, 'single'), r(5000, 50, 'double'), r(866, 30, 'double'), r(9000, 50, 'single', 1), r(0, 50, 'double'),
+                n(9000, 'split'), n(9010, 'split'), n(15000, 'hose')] }""")
+    assert size == [{'count': 1, 'mm': 1000}, {'count': 1, 'mm': 1100}, {'count': 1, 'mm': 1000}, {'count': 2, 'mm': 1600}, {'count': 1, 'mm': 1000}, None, None, 9000, 12000, 0], size
+
+    # A room with nothing to the outside has no draughts, and doesn't break the yearly sum
+    page.click('text=1930s semi, living room')
+    page.select_option('#floor', 'heated')
+    page.select_option('#wD', 'cold')
+    assert 'Draughts' not in page.inner_text('#loss') and 'Walls next to unheated spaces' in page.inner_text('#loss')
+    page.select_option('#wD', 'heat')
+    assert 'heated room on every side' in page.inner_text('#range') and page.inner_text('#yearCost') == '£0 a year' and 'NaN' not in page.inner_text('main')
+    page.click('[data-m=cool]')
+    assert 'Draughts' not in page.inner_text('#loss') and 'NaN' not in page.inner_text('main')
+    page.click('[data-m=heat]')
+    page.select_option('#floor', 'solid')
+    assert 'Draughts' in page.inner_text('#loss')
+
     # Every city sets its temperature, and one saved by an older version is let go without changing it
     names = page.eval_on_selector_all('#city option', 'o => o.map(x => x.value).filter(Boolean)')
     assert len(names) == 32 and names == sorted(names)
