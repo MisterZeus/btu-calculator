@@ -16,7 +16,7 @@ Heat needed = what the room loses at a steady temperature, in watts. One watt is
 | Unheated spaces | U 1.7, at half the temperature difference | Typical value |
 | Garage floor, insulated flat roof | U 1.2 and 0.35 | Typical values |
 
-- **Cold day temperatures:** the 99% column of [MCS's table](https://heatloadcalculator.mcscertified.com/docs/reference-sources/design-conditions), from CIBSE Guide A.
+- **Cold day temperatures:** the 99% column of [MCS's table](https://heatloadcalculator.mcscertified.com/docs/reference-sources/design-conditions), from CIBSE Guide A. It has 14 places. `tools/cities.py` covers the other cities and towns of about 200,000 people or more by MCS's method: the nearest station, less 0.6°C for each whole 100 m above it. Where two are about as near, it takes the colder. Aberdeen's nearest is Edinburgh, 156 km away, so it's the least certain.
 - **Likely range:** walls 20% either way, draughts 40%. A judgement, not a statistical range.
 - **Warm-up:** 12 Wh per m² of floor per degree. A rough allowance.
 - **Radiators:** output changes with (water minus room)^1.3, against the usual 50°C rating.

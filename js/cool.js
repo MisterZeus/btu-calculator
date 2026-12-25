@@ -1,13 +1,12 @@
 // The cooling sums, for a clear day in late July. No DOM. Everything is metric, and in watts.
 // Works through the day half an hour at a time and keeps the worst moment.
-import {WALLS,calc} from './heat.js';
+import {WALLS,CITIES,calc} from './heat.js';
 
 export const FACES=[['0','North'],['45','North-east'],['90','East'],['135','South-east'],['180','South'],['225','South-west'],['270','West'],['315','North-west']];
 export const SHADES=[['1','Nothing'],['0.85','Dark curtains or roller blind'],['0.6','Light curtains or roller blind'],['0.7','Light slatted blind'],['0.24','Closed white shutters outside']]; // SAP table P3
 export const EER={split:3.5,hose:2.5};           // cooling out for each unit of electricity in: typical
 export const HOSE=450;                           // m³ an hour a single-hose portable blows outside
 const GAIN={'4.8':.85,'2.9':.85,'2.8':.76,'2':.72,'1.4':.72,'2.1':.68,'0.8':.57}; // sun let in by each glazing
-const LAT={'-1.5':54.6,'-3.2':52.5,'-1.50':51.5,'-3.20':55.9,'-3.5':55.9,'-1.9':53.8,'-1.7':51.5,'-2.7':53.5,'-2':55,'-3.1':52.6,'-2.4':53,'-0.2':50.4,'-3.4':50.9,'-2.9':51.6};
 const RAD=Math.PI/180,DECL=20.6*RAD,A=1093,B=.186,C=.138; // ASHRAE clear sky, 21 July
 
 // Sunshine in W/m² at an hour by the sun, on a wall facing `face` degrees from north, or flat if it's null
@@ -31,7 +30,7 @@ export function facing(s){
  turn.forEach((w,i)=>o[w]=(+s.face+90*(i-first)+360)%360);return o;
 }
 export function cool(s,kw=1,kv=1,ks=1){
- const base=calc(s),{U,area}=base,lat=LAT[s.city]||53,face=facing(s),damp=Math.max(0,10-moisture(s.Tc));
+ const base=calc(s),{U,area}=base,lat=CITIES[s.city]?.[1]||53,face=facing(s),damp=Math.max(0,10-moisture(s.Tc));
  const flow=(s.ach*area.floor*s.H*kv+(s.chim?80:0)),win=base.win*.7*.9*GAIN[s.glass]*s.shade*ks,windowWall=WALLS.find(w=>s['w'+w]==='out');
  let best;
  for(let hour=5;hour<=21;hour+=.5){

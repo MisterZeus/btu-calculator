@@ -1,5 +1,5 @@
 // The controls and the results.
-import {OPT,WS,BASE,EFF,WALLS,PRE,NAME,calc,upgrades} from './heat.js';
+import {OPT,CITIES,WS,BASE,EFF,WALLS,PRE,NAME,calc,upgrades} from './heat.js';
 import {parsePostcode,elsewhere,nearby} from './age.js';
 import {readEPC} from './epc.js';
 import {cool,coolUpgrades,COOLNAME,FACES,SHADES,EER} from './cool.js';
@@ -76,13 +76,13 @@ function change(e){
  if(LIM[k]&&!(k==='Uw'&&v==='')){v=v===''?NaN:+v;if(S.ft)v/=LEN.includes(k)?FT:k==='Aw'?FT*FT:1;
   const bad=!(v>=LIM[k][0]&&v<=LIM[k][1]);e.target.setAttribute('aria-invalid',bad);if(bad)return}
  S[k]=v;
- if(k==='city'&&v!==''){S.To=+v;$('To').value=S.To;$('To').removeAttribute('aria-invalid')}
+ if(k==='city'&&v){S.To=CITIES[v][0];$('To').value=S.To;$('To').removeAttribute('aria-invalid')}
  if(k==='To'){S.city='';$('city').value=''}
  if(k==='src'){S.price=v==='gas'?10.96:32.69;$('price').value=S.price;$('price').removeAttribute('aria-invalid')}
  render();
 }
 // Only settings this version knows, of the right kind, are taken from storage
-function fit(o){const r={};for(const k in BASE)if(typeof o[k]===typeof BASE[k]||k==='Uw'&&typeof o[k]==='number')r[k]=o[k];return r}
+function fit(o){const r={};for(const k in BASE)if(typeof o[k]===typeof BASE[k]||k==='Uw'&&typeof o[k]==='number')r[k]=o[k];if(r.city&&!CITIES[r.city])r.city='';return r}
 // set up
 for(const k in OPT)$(k).innerHTML=OPT[k].map(([v,t])=>`<option value="${v}">${t}</option>`).join('');
 document.querySelectorAll('.ws').forEach(e=>e.innerHTML=WS.map(([v,t])=>`<option value="${v}">${t}</option>`).join(''));
