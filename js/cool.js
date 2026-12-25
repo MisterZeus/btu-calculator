@@ -48,15 +48,15 @@ export function cool(s,kw=1,kv=1,ks=1){
  }
  return best;
 }
-export const COOLNAME={sun:'Sun through windows',windows:'Warm air outside windows',walls:'Outside walls',doors:'Outside doors',inner:'Walls to unheated spaces',ceil:'Ceiling and roof',floor:'Floor',joins:'Corners and junctions',air:'Draughts and fresh air',damp:'Drying the air',people:'People',kit:'Lights and appliances'};
+export const COOLNAME={sun:'Sun through windows',windows:'Warmth through the glass',walls:'Outside walls',doors:'Outside doors',inner:'Walls next to unheated spaces',ceil:'Ceiling and roof',floor:'Floor',joins:'Corners and joins',air:'Draughts and fresh air',damp:'Drying the air',people:'People',kit:'Lights and appliances'};
 export function coolUpgrades(s,t){
  const c=[],add=(n,o)=>c.push([n,t-cool({...s,...o}).total]);
  if(s.shade>.24)add('Shutters outside, kept closed',{shade:.24});
  if(s.shade>.6)add('Light blinds, kept closed',{shade:.6});
  if(+s.ceil>.16)add('Insulate the roof or loft to 300 mm',{ceil:'0.14'});
- if(+s.ach>.5)add('Keep windows shut and draughts one level lower',{ach:s.ach-.5});
+ if(+s.ach>.5)add('Shut windows and cut draughts by one level',{ach:s.ach-.5});
  if(s.chim)add('Block the open chimney',{chim:false});
  if(+s.kit)add('Halve the lights and appliances',{kit:s.kit/2});
- add('Settle for 1°C warmer',{Tc:s.Tc+1});
+ add('Let the room be 1°C warmer',{Tc:s.Tc+1});
  return c.filter(x=>x[1]>.5).sort((a,b)=>b[1]-a[1]);
 }

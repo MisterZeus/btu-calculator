@@ -48,8 +48,10 @@ with sync_playwright() as p:
     page.route('**/*', lambda r: r.continue_() if r.request.url.startswith(URL) else r.abort())
     page.on('pageerror', lambda e: problems.append(str(e)))
     page.on('console', lambda m: 'Security Policy' in m.text and problems.append(m.text))
+    page.add_init_script("""window.shift = 0; new PerformanceObserver(l => { for (const e of l.getEntries()) window.shift += e.value })
+        .observe({type: 'layout-shift', buffered: true})""")
     page.goto(URL)
-    page.wait_for_function("document.getElementById('big').textContent")
+    page.wait_for_function("() => document.getElementById('big').textContent")
 
     # A room worked out by hand: 0.55 x 17.6 x 20, 2.8 x 2.4 x 20, 0.15 x 20 x 20 and 0.33 x 40 x 20 watts
     for k, v in dict(L=4, W=4, H=2.5, Ti=21, To=1, gD=2.4, Uw=.55).items():
@@ -57,6 +59,25 @@ with sync_playwright() as p:
     for k, v in dict(wA='out', wB='heat', wC='heat', wD='out', glass='2.8', ceil='0', floor='heated', ach='1').items():
         page.select_option('#' + k, v)
     assert '652 watts' in page.inner_text('#sub'), page.inner_text('#sub')
+
+    # The answer written into the page is the one it works out, so nothing jumps as it loads
+    fresh = browser.new_page(viewport={'width': 390, 'height': 844})
+    fresh.route('**/*', lambda r: r.continue_() if r.request.url.startswith(URL) else r.abort())
+    fresh.route('**/main.js', lambda r: r.abort())
+    fresh.goto(URL)
+    written = [fresh.inner_text('#' + i) for i in ('bigN', 'sub', 'range')]
+    fresh.unroute('**/main.js')
+    fresh.goto(URL)
+    fresh.wait_for_selector('#loss .b')
+    assert written == [fresh.inner_text('#' + i) for i in ('bigN', 'sub', 'range')], written
+    fresh.close()
+    assert page.evaluate('shift') < .05, page.evaluate('shift')
+
+    # Every control has a name, and every explained term can be reached with Tab
+    assert page.evaluate("""[...document.querySelectorAll('input:not([hidden]),select,textarea')].every(e => e.labels.length)
+        && [...document.querySelectorAll('abbr')].every(a => a.title && a.tabIndex === 0 && !a.closest('a'))""")
+    # Screen readers hear the answer once, after typing stops
+    page.wait_for_function("() => document.getElementById('said').textContent.includes('Heating: 2,220 BTU/h')")
 
     # Feet change what's shown, not the answer
     page.click('#units')
@@ -66,11 +87,13 @@ with sync_playwright() as p:
     # Impossible input is marked and ignored
     page.fill('#L', '')
     assert page.get_attribute('#L', 'aria-invalid') == 'true' and '652 watts' in page.inner_text('#sub')
+    assert 'from 1 to 30' in page.inner_text('#L-e') and page.get_attribute('#L', 'aria-describedby') == 'L-e'
     page.fill('#L', '4')
+    assert page.locator('#L-e').count() == 0
 
     # Settings are kept, and bars have widths under the security policy
     page.reload()
-    page.wait_for_function("document.getElementById('big').textContent")
+    page.wait_for_function("() => document.getElementById('big').textContent")
     assert '652 watts' in page.inner_text('#sub')
     assert page.evaluate("document.querySelector('#loss i').offsetWidth") > 200
 
@@ -130,7 +153,7 @@ with sync_playwright() as p:
     assert page.input_value('#To') == '-2.5'
     page.evaluate("localStorage.setItem('room-heat', JSON.stringify({...JSON.parse(localStorage.getItem('room-heat')), city: '-3.20', To: -3.2, place: undefined}))")
     page.reload()
-    page.wait_for_function("document.getElementById('big').textContent")
+    page.wait_for_function("() => document.getElementById('big').textContent")
     assert (page.input_value('#city'), page.input_value('#To')) == ('', '-3.2')
     assert 'average UK year' in page.inner_text('#yearSub')
     page.select_option('#city', 'Leeds')
@@ -182,12 +205,12 @@ with sync_playwright() as p:
     page.click('text=New-build bedroom')
     for name in ('<b>Den</b>', 'Study', 'study'):
         page.fill('#roomName', name)
-        page.click('text=Save room')
+        page.click('text=Add room')
     one = int(page.inner_text('#rooms li span >> nth=0').split(' ')[0].replace(',', ''))
     assert page.locator('#rooms li').count() == 2 and page.inner_text('#rooms b >> nth=0') == '<b>Den</b>'
     page.click('text=1930s semi, living room')
     page.reload()
-    page.wait_for_function("document.getElementById('big').textContent")
+    page.wait_for_function("() => document.getElementById('big').textContent")
     assert page.locator('#rooms li').count() == 2
     both = int(page.inner_text('#roomSum').split(' ')[1].replace(',', ''))
     assert abs(both - 2 * one) <= 10, (one, both)
@@ -195,6 +218,31 @@ with sync_playwright() as p:
     assert page.input_value('#L') == '3.4'
     page.click('[aria-label="Remove study"]')
     assert page.locator('#rooms li').count() == 1
+
+    # Everything goes into a file, and comes back from it
+    page.fill('#L', '5.5')
+    with page.expect_download() as d:
+        page.click('#toFile')
+    saved = pathlib.Path(d.value.path()).read_bytes()
+    assert d.value.suggested_filename.startswith('btu-calculator-20') and json.loads(saved)['rooms'][0]['name'] == '<b>Den</b>'
+    page.fill('#L', '3')
+    page.click('[aria-label="Remove <b>Den</b>"]')
+    page.fill('#roomName', 'Kitchen')
+    page.click('text=Add room')
+    give = lambda data: page.set_input_files('#file', {'name': 'x.json', 'mimeType': 'application/json', 'buffer': data})
+    give(saved)
+    page.wait_for_function("() => document.getElementById('fileSaid').textContent.includes('It had 1 room.')")
+    assert page.input_value('#L') == '5.5' and page.locator('#rooms li').count() == 2
+    for bad in (b'hello', b'{"rooms": []}', b'null'):
+        give(bad)
+        page.wait_for_function("() => document.getElementById('fileSaid').textContent.includes('Nothing has changed')")
+    # A file with nonsense in it can't break the page
+    odd = json.loads(saved)
+    odd['settings'].update(L=1e9, wall='<img>', city='constructor', turn='7', gD='x', H=None)
+    odd['rooms'] = [{'name': 'Odd', 'room': {'L': -5, 'age': '99', 'glass': 'x'}}, {'name': 5}, None]
+    give(json.dumps(odd).encode())
+    page.wait_for_function("() => document.getElementById('fileSaid').textContent.includes('It had 1 room.')")
+    assert page.input_value('#L') == '4' and 'NaN' not in page.inner_text('main') and page.locator('#rooms li').count() == 3
 
     assert page.evaluate('document.documentElement.scrollWidth') <= 360, 'the page scrolls sideways'
     assert not problems, problems

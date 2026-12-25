@@ -1,21 +1,21 @@
 /* Colours: a cold deep green outside, and one hot orange for heat. */
-:root{color-scheme:light dark;--bg:light-dark(#fff,#0a1c20);--ink:light-dark(#10262b,#e9f3f3);--dim:light-dark(#48616a,#a3bcc0);--line:light-dark(#b9c9cc,#35545b);--field:light-dark(#fff,#12292f);--hot:light-dark(#c23a0e,#ff8a5c);--bar:#f2703f;--deep:#0e3d46}
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0a1c20);--ink:light-dark(#10262b,#e9f3f3);--dim:light-dark(#48616a,#a3bcc0);--line:light-dark(#b9c9cc,#35545b);--edge:light-dark(#6d8489,#6f8f96);--field:light-dark(#fff,#12292f);--hot:light-dark(#c23a0e,#ff8a5c);--bar:#f2703f;--deep:#0e3d46}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
 .band{padding:clamp(24px,4vw,52px) max(16px,calc((100vw - 1180px)/2))}
 h1,h2,h3,p{margin:0}h1{font-size:clamp(30px,5vw,44px);line-height:1.05;font-weight:800;letter-spacing:-.02em}
 h2{font-size:clamp(24px,3.4vw,32px);line-height:1.1;font-weight:800;letter-spacing:-.01em;margin-bottom:16px}h3{font-size:18px}
 a{color:var(--hot)}.dim{color:var(--dim)}.small{font-size:14px}
-button,input,select,textarea{font:inherit;color:var(--ink);background:var(--field);border:1px solid var(--line);border-radius:6px;min-height:44px;padding:8px 12px;width:100%}
-button{width:auto;cursor:pointer;font-weight:600}:focus-visible{outline:3px solid var(--bar);outline-offset:2px}
+button,input,select,textarea{font:inherit;color:var(--ink);background:var(--field);border:1px solid var(--edge);border-radius:6px;min-height:44px;padding:8px 12px;width:100%}
+button{width:auto;cursor:pointer;font-weight:600}:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
 input[aria-invalid=true]{border:2px solid var(--hot)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 #top{background:var(--deep);color:#fff}
 #top .in{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:24px 40px;align-items:center}
 #big{font-size:clamp(52px,9vw,92px);font-weight:800;line-height:1;letter-spacing:-.03em;margin-top:22px;font-variant-numeric:tabular-nums}
-#big small{font-size:.3em;letter-spacing:0;margin-left:.25em}
+#big small{font-size:.3em;letter-spacing:0}#bigN{margin-right:-.1em}
 #top p{max-width:46ch}#sub{font-size:20px;margin-top:6px}#range{margin-top:14px;color:#cfe3e4}
-#pic{display:block;width:100%;height:auto;max-height:520px}
+#pic{display:block;width:100%;height:auto;max-height:520px;aspect-ratio:1}
 #pic text{font:700 16px system-ui,sans-serif;text-anchor:middle}
 #pic [data-w]{cursor:pointer}
 @media(max-width:700px){#top .in{grid-template-columns:minmax(0,1fr)}}
@@ -72,3 +72,16 @@ abbr[title]{text-decoration:underline dotted;text-decoration-thickness:1px;text-
 #yearB{background:light-dark(#fff6d6,#2a2410)}
 #yearCost{font-size:clamp(38px,6vw,60px);font-weight:800;line-height:1.05;letter-spacing:-.02em}
 #yearSub{max-width:62ch;margin:8px 0 26px}#yearB h3{margin-bottom:14px}#yearB .b i{height:12px}
+/* Loading and accessibility */
+html{scroll-padding-bottom:64px} /* so the bar at the bottom never covers what has focus */
+::placeholder{color:var(--dim);opacity:1}
+#top :focus-visible{outline-color:#fff}#title:focus{outline:none}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.err{font-weight:400;font-size:14px;color:var(--hot)}
+#describe>p{margin:-8px 0 14px}
+/* How it works, and files */
+#how>p{max-width:70ch;margin-bottom:18px}#how details{border-top:1px solid var(--line)}#how details:last-of-type{border-bottom:1px solid var(--line)}
+summary{min-height:48px;padding:12px 0;font-weight:700;font-size:18px;cursor:pointer}
+#how details div{display:grid;gap:12px;max-width:70ch;padding-bottom:20px}#how ul{margin:0;padding-left:20px;display:grid;gap:6px}
+#fileB{background:light-dark(#dff0ee,#10302f)}#fileB p{max-width:62ch}
+.files{display:flex;flex-wrap:wrap;gap:12px;margin:18px 0 12px}

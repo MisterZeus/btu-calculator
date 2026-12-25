@@ -14,14 +14,14 @@ export const UW={ // RdSAP 2012 v9.93 table S6, age bands A to L
 export const CITIES={'Aberdeen':[-3.2,57.1],'Belfast':[-1.5,54.6],'Birmingham':[-3.2,52.5],'Bournemouth':[-3.4,50.7],'Bradford':[-2.5,53.8],'Brighton':[-1.7,50.8],'Bristol':[-1.5,51.5],'Cardiff':[-1.5,51.5],'Coventry':[-3.2,52.4],'Derby':[-2.4,52.9],'Edinburgh':[-3.2,55.9],'Glasgow':[-3.5,55.9],'Hull':[-1.9,53.8],'Leeds':[-1.9,53.8],'Leicester':[-3.2,52.6],'Liverpool':[-2.7,53.4],'London':[-1.7,51.5],'Luton':[-1.7,51.9],'Manchester':[-2.7,53.5],'Milton Keynes':[-2.9,52],'Newcastle':[-2,55],'Northampton':[-3.2,52.2],'Norwich':[-3.1,52.6],'Nottingham':[-2.4,53],'Plymouth':[-0.2,50.4],'Portsmouth':[-3.4,50.8],'Reading':[-1.7,51.5],'Sheffield':[-2.7,53.4],'Southampton':[-3.4,50.9],'Stoke-on-Trent':[-2.7,53],'Swindon':[-2.9,51.6],'Wolverhampton':[-3.2,52.6]};
 export const OPT={
  age:AGES.map((t,i)=>[i,t]),
- wall:[['auto','Not sure, use typical for the age'],['solid','Solid brick'],['sand','Sandstone or limestone'],['granite','Granite or whinstone'],['lined','Solid brick or stone, 100 mm insulation added'],['cob','Cob'],['cavity','Cavity, as built'],['filled','Cavity, filled with insulation'],['timber','Timber frame']],
+ wall:[['auto','Not sure: use the usual type for its age'],['solid','Solid brick'],['sand','Sandstone or limestone'],['granite','Granite or whinstone'],['lined','Solid brick or stone, 100 mm insulation added'],['cob','Cob'],['cavity','Cavity, unchanged since it was built'],['filled','Cavity, filled with insulation later'],['timber','Timber frame']],
  glass:[['4.8','Single'],['2.9','Single with secondary glazing'],['2.8','Double, before 2002'],['2','Double, 2002 to 2021'],['1.4','Double, 2022 or later'],['2.1','Triple, before 2002'],['0.8','Triple, high performance']],
  ceil:[['0','Heated room or flat'],['2.3','Loft, no insulation'],['0.68','Loft, 50 mm insulation'],['0.4','Loft, 100 mm insulation'],['0.3','Loft, 150 mm insulation'],['0.21','Loft, 200 mm insulation'],['0.16','Loft, 270 mm insulation'],['0.14','Loft, 300 mm insulation'],['2.30','Flat or sloping roof, no insulation'],['0.35','Flat or sloping roof, insulated']],
  floor:[['heated','Heated room or flat'],['solid','Solid ground floor'],['solidI','Solid ground floor, 100 mm insulation'],['susp','Suspended timber floor'],['suspI','Suspended timber floor, 100 mm insulation'],['over','Garage or passage']],
  ach:[['0.5','Well sealed (0.5 air changes an hour)'],['1','Average (1 an hour)'],['1.5','Draughty (1.5 an hour)'],['2','Very draughty (2 an hour)']],
- city:[['','Set my own'],...Object.keys(CITIES).map(c=>[c,c])],
+ city:[['','My own temperature'],...Object.keys(CITIES).map(c=>[c,c])],
  src:[['gas','Gas boiler, 85% efficient'],['elec','Electric heater'],['hp','Heat pump, 3 units out per unit in']]};
-export const WS=[['out','Outside'],['heat','Heated space'],['cold','Unheated space']];
+export const WS=[['out','Outside'],['heat','Heated room'],['cold','Unheated space']];
 export const EFF={gas:.85,elec:1,hp:3};
 export const WALLS=['A','B','C','D'];
 export const BASE={mode:'heat',Tc:24,Th:30,turn:'90',shade:'1',people:2,kit:150,ac:'split',pe:32.69,L:4,W:3.6,H:2.5,Ti:21,city:'Manchester',place:'Manchester',To:-2.7,age:'2',wall:'cavity',wA:'heat',wB:'heat',wC:'heat',wD:'out',Uw:'',gA:0,gB:0,gC:0,gD:2.4,glass:'2.8',doors:'0',ceil:'0',floor:'susp',ach:'1',chim:false,src:'gas',price:10.96,hrs:10,flow:'65',drop:3,warm:1.5,ft:false};
@@ -30,7 +30,7 @@ export const PRE={
  'Victorian terrace, front room':{L:4.2,W:3.8,H:2.8,age:'0',wall:'solid',glass:'4.8',ach:'1.5',chim:true,gD:3.6,turn:'180'},
  'Top-floor bedroom':{L:3.6,W:3.2,H:2.4,Ti:18,age:'4',wall:'filled',wB:'heat',wC:'out',glass:'2',ceil:'0.4',floor:'heated',gC:1,gD:.8,turn:'45',people:1,kit:50},
  'New-build bedroom':{L:3.4,W:3,H:2.4,Ti:18,age:'11',wall:'cavity',gD:1.6,glass:'1.4',floor:'heated',ach:'0.5',people:1,kit:50}};
-export const NAME={walls:'Outside walls',windows:'Windows',doors:'Outside doors',inner:'Walls to unheated spaces',ceil:'Ceiling and roof',floor:'Floor',joins:'Corners and junctions',air:'Draughts and fresh air'};
+export const NAME={walls:'Outside walls',windows:'Windows',doors:'Outside doors',inner:'Walls next to unheated spaces',ceil:'Ceiling and roof',floor:'Floor',joins:'Corners and joins',air:'Draughts and fresh air'};
 export const wallKey=s=>s.wall!=='auto'?s.wall:+s.age<2?'solid':'cavity';
 export function groundU(kind,A,P){ // BS EN ISO 13370, as used in RdSAP
  if(P<=0)return 0;
