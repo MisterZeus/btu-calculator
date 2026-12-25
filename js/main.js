@@ -1,5 +1,6 @@
 // The controls and the results.
 import {OPT,WS,BASE,EFF,WALLS,PRE,NAME,calc,upgrades} from './heat.js';
+import {parsePostcode,elsewhere,nearby} from './age.js';
 import {readEPC} from './epc.js';
 import {draw} from './room.js';
 import {initAbbrTips} from './abbr-tips.js';
@@ -56,6 +57,21 @@ $('units').onclick=()=>{S.ft=!S.ft;show();render()};
 $('pic').onclick=e=>{const w=e.target.dataset.w;if(w){const i=WS.findIndex(x=>x[0]===S['w'+w]);S['w'+w]=WS[(i+1)%3][0];show();render()}};
 $('read').onclick=()=>{const{o,said}=readEPC($('epc').value,S);S={...S,...o};show();render();
  $('epcOut').textContent=said.length?'Read '+said.join('; ')+'. Set the building age yourself, as certificates don’t show it.':'No wall, roof, floor or window descriptions found in that text.'};
+$('pcForm').onsubmit=async e=>{
+ e.preventDefault();
+ const say=t=>$('pcOut').textContent=t,pc=parsePostcode($('pc').value);
+ if(!pc)return say('Enter a full postcode, such as M20 2AB.');
+ const far=elsewhere(pc.out);if(far)return say(`There are no building ages for ${far}: the records cover England and Wales.`);
+ say('Looking…');let list;
+ try{const r=await fetch(`data/ages/${pc.out}.json`);if(!r.ok&&r.status!==404)throw 0;list=r.ok?nearby(await r.json(),pc.inn):null}
+ catch{return say('The building ages couldn’t be loaded. Check your connection and try again.')}
+ if(!list)return say('That postcode isn’t in the records for England and Wales. Check it, or choose the age yourself.');
+ if(!list.length)return say('The records don’t say when homes near there were built.');
+ $('pcOut').innerHTML=`<p>${list[0].share<.5?'Homes near there are a mix of ages. ':''}Pick the one that looks right for yours:</p>`+
+  list.map(x=>`<button type="button" data-age="${x.age}">${x.name[0].toUpperCase()+x.name.slice(1)}, ${n0(100*x.share)}% of homes</button>`).join('');
+};
+$('pcOut').onclick=e=>{const a=e.target.dataset.age;if(!a)return;S.age=a;S.wall='auto';show();render();
+ $('pcOut').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b===e.target))};
 addEventListener('input',change);
 let kept;try{kept=JSON.parse(localStorage.getItem('room-heat'))}catch{}
 if(kept)for(const k in BASE)if(typeof kept[k]===typeof BASE[k]||k==='Uw')S[k]=kept[k];

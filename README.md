@@ -15,11 +15,13 @@ python3 -m http.server
 | File | Role |
 |---|---|
 | `js/heat.js` | The sums, the U-value tables, and the starting rooms. No DOM |
+| `js/age.js` | Suggests a building's age from its postcode. No DOM |
 | `js/epc.js` | Reads a pasted energy certificate. No DOM |
 | `js/room.js` | Draws the cutaway room |
 | `js/main.js` | The controls and the results |
 | `js/abbr-tips.js`, `js/csp-report.js` | Shared with the other greeky.org projects |
 | `tests/check.py` | Checks, in Chromium through Playwright |
+| `tools/ages.py` | Makes `data/ages/`, the building ages by postcode district |
 | `tools/pictures.py` | Makes the link picture, and the preview on greeky.org |
 
 [PLAN.md](PLAN.md) has the method, its sources and what's planned.
