@@ -102,6 +102,16 @@ with sync_playwright() as p:
     page.locator('#pic [data-w=C]').dispatch_event('click')
     assert page.input_value('#wC') == 'cold'
 
+    # Every city sets its temperature, and one saved by an older version is let go without changing it
+    names = page.eval_on_selector_all('#city option', 'o => o.map(x => x.value).filter(Boolean)')
+    assert len(names) == 32 and names == sorted(names)
+    page.select_option('#city', 'Bradford')
+    assert page.input_value('#To') == '-2.5'
+    page.evaluate("localStorage.setItem('room-heat', JSON.stringify({...JSON.parse(localStorage.getItem('room-heat')), city: '-3.20', To: -3.2}))")
+    page.reload()
+    page.wait_for_function("document.getElementById('big').textContent")
+    assert (page.input_value('#city'), page.input_value('#To')) == ('', '-3.2')
+
     # Stone and cob walls, by hand: 2.0 and 0.8 in place of 1.5 for cavity walls
     page.click('text=1930s semi, living room')
     page.fill('#epc', 'Wall\tSandstone or limestone, as built, no insulation (assumed)')

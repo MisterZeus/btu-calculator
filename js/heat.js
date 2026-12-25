@@ -10,6 +10,8 @@ export const UW={ // RdSAP 2012 v9.93 table S6, age bands A to L
  cob:[.8,.8,.8,.8,.8,.8,.6,.6,.45,.35,.3,.28],
  timber:[2.5,1.9,1.9,1,.8,.45,.4,.4,.4,.35,.3,.28],
  lined:[.32,.32,.32,.32,.32,.28,.24,.24,.21,.19,.17,.16]};
+// Outside on a cold day (99% of hours are warmer) in °C, and latitude. Made by tools/cities.py
+export const CITIES={'Aberdeen':[-3.2,57.1],'Belfast':[-1.5,54.6],'Birmingham':[-3.2,52.5],'Bournemouth':[-3.4,50.7],'Bradford':[-2.5,53.8],'Brighton':[-1.7,50.8],'Bristol':[-1.5,51.5],'Cardiff':[-1.5,51.5],'Coventry':[-3.2,52.4],'Derby':[-2.4,52.9],'Edinburgh':[-3.2,55.9],'Glasgow':[-3.5,55.9],'Hull':[-1.9,53.8],'Leeds':[-1.9,53.8],'Leicester':[-3.2,52.6],'Liverpool':[-2.7,53.4],'London':[-1.7,51.5],'Luton':[-1.7,51.9],'Manchester':[-2.7,53.5],'Milton Keynes':[-2.9,52],'Newcastle':[-2,55],'Northampton':[-3.2,52.2],'Norwich':[-3.1,52.6],'Nottingham':[-2.4,53],'Plymouth':[-0.2,50.4],'Portsmouth':[-3.4,50.8],'Reading':[-1.7,51.5],'Sheffield':[-2.7,53.4],'Southampton':[-3.4,50.9],'Stoke-on-Trent':[-2.7,53],'Swindon':[-2.9,51.6],'Wolverhampton':[-3.2,52.6]};
 export const OPT={
  age:AGES.map((t,i)=>[i,t]),
  wall:[['auto','Not sure, use typical for the age'],['solid','Solid brick'],['sand','Sandstone or limestone'],['granite','Granite or whinstone'],['lined','Solid brick or stone, 100 mm insulation added'],['cob','Cob'],['cavity','Cavity, as built'],['filled','Cavity, filled with insulation'],['timber','Timber frame']],
@@ -17,12 +19,12 @@ export const OPT={
  ceil:[['0','Heated room or flat'],['2.3','Loft, no insulation'],['0.68','Loft, 50 mm insulation'],['0.4','Loft, 100 mm insulation'],['0.3','Loft, 150 mm insulation'],['0.21','Loft, 200 mm insulation'],['0.16','Loft, 270 mm insulation'],['0.14','Loft, 300 mm insulation'],['2.30','Flat or sloping roof, no insulation'],['0.35','Flat or sloping roof, insulated']],
  floor:[['heated','Heated room or flat'],['solid','Solid ground floor'],['solidI','Solid ground floor, 100 mm insulation'],['susp','Suspended timber floor'],['suspI','Suspended timber floor, 100 mm insulation'],['over','Garage or passage']],
  ach:[['0.5','Well sealed (0.5 air changes an hour)'],['1','Average (1 an hour)'],['1.5','Draughty (1.5 an hour)'],['2','Very draughty (2 an hour)']],
- city:[['','Set my own'],['-1.5','Belfast'],['-3.2','Birmingham'],['-1.50','Cardiff'],['-3.20','Edinburgh'],['-3.5','Glasgow'],['-1.9','Leeds'],['-1.7','London'],['-2.7','Manchester'],['-2','Newcastle'],['-3.1','Norwich'],['-2.4','Nottingham'],['-0.2','Plymouth'],['-3.4','Southampton'],['-2.9','Swindon']],
+ city:[['','Set my own'],...Object.keys(CITIES).map(c=>[c,c])],
  src:[['gas','Gas boiler, 85% efficient'],['elec','Electric heater'],['hp','Heat pump, 3 units out per unit in']]};
 export const WS=[['out','Outside'],['heat','Heated space'],['cold','Unheated space']];
 export const EFF={gas:.85,elec:1,hp:3};
 export const WALLS=['A','B','C','D'];
-export const BASE={mode:'heat',Tc:24,Th:30,face:'180',shade:'1',people:2,kit:150,ac:'split',pe:32.69,L:4,W:3.6,H:2.5,Ti:21,city:'-2.7',To:-2.7,age:'2',wall:'cavity',wA:'heat',wB:'heat',wC:'heat',wD:'out',Uw:'',Aw:2.4,glass:'2.8',doors:'0',ceil:'0',floor:'susp',ach:'1',chim:false,src:'gas',price:10.96,hrs:10,flow:'65',drop:3,warm:1.5,ft:false};
+export const BASE={mode:'heat',Tc:24,Th:30,face:'180',shade:'1',people:2,kit:150,ac:'split',pe:32.69,L:4,W:3.6,H:2.5,Ti:21,city:'Manchester',To:-2.7,age:'2',wall:'cavity',wA:'heat',wB:'heat',wC:'heat',wD:'out',Uw:'',Aw:2.4,glass:'2.8',doors:'0',ceil:'0',floor:'susp',ach:'1',chim:false,src:'gas',price:10.96,hrs:10,flow:'65',drop:3,warm:1.5,ft:false};
 export const PRE={
  '1930s semi, living room':{},
  'Victorian terrace, front room':{L:4.2,W:3.8,H:2.8,age:'0',wall:'solid',Aw:3.6,glass:'4.8',ach:'1.5',chim:true,face:'270'},

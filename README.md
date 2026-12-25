@@ -24,6 +24,7 @@ python3 -m http.server
 | `js/abbr-tips.js`, `js/csp-report.js` | Shared with the other greeky.org projects |
 | `tests/check.py` | Checks, in Chromium through Playwright |
 | `tools/ages.py` | Makes `data/ages/`, the building ages by postcode district |
+| `tools/cities.py` | Works out the cold-day temperature for each city |
 | `tools/pictures.py` | Makes the link picture, and the preview on greeky.org |
 
 [PLAN.md](PLAN.md) has the method, its sources and what's planned.
