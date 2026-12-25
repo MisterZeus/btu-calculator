@@ -24,6 +24,7 @@
   <meta name="twitter:card" content="summary_large_image">
   <link rel="stylesheet" href="style.css">
   <link rel="modulepreload" href="js/abbr-tips.js">
+  <link rel="modulepreload" href="js/age.js">
   <link rel="modulepreload" href="js/epc.js">
   <link rel="modulepreload" href="js/heat.js">
   <link rel="modulepreload" href="js/room.js">
@@ -65,6 +66,9 @@
    <label class="w"><span>Outside temperature (°C)</span><input id="To" type="number" inputmode="decimal" step="any"></label>
   </div></fieldset>
   <fieldset><legend>Walls</legend><div class="g">
+   <form id="pcForm" class="w"><label for="pc">Not sure how old it is? Try your postcode</label>
+    <div class="pc"><input id="pc" autocomplete="postal-code" autocapitalize="characters" spellcheck="false" maxlength="10"><button>Look up</button></div>
+    <div id="pcOut" aria-live="polite"></div></form>
    <label class="w">House or extension built<select id="age"></select></label>
    <label class="w">Outside wall type<select id="wall"></select></label>
    <label>Behind wall A<select id="wA" class="ws"></select></label><label>Behind wall B<select id="wB" class="ws"></select></label>
@@ -119,9 +123,10 @@
  <div class="stackp">
   <p>The likely range allows walls to be 20% better or worse than assumed and draughts 40%. Measured homes vary a lot, even within one wall type.</p>
   <p>Sun, people and appliances are ignored, as heaters are sized for a cold night. The warm-up figure is a rough allowance of 12 watt-hours per square metre of floor for each degree.</p>
+  <p>A postcode suggests an age from council tax records for the few hundred homes around it, not for your own. Only the first half, such as M20, is used to fetch the records.</p>
   <p>Use it to compare options or choose a heater. A boiler or heat pump for the whole home needs a room-by-room survey.</p></div>
  </div>
- <p class="small dim after22">Sources: wall and loft U-values, <a href="https://bregroup.com/documents/d/bre-group/rdsap_2012_9-93">BRE RdSAP 2012 v9.93</a>. Most glazing and door U-values, <a href="https://bregroup.com/documents/d/bre-group/rdsap-10-specification-10-06-2025">BRE RdSAP 10</a>. Cold-day temperatures (colder than this for about 1% of hours), <a href="https://heatloadcalculator.mcscertified.com/docs/reference-sources/design-conditions">MCS, from CIBSE Guide A</a>. Draught levels, inner walls, insulated flat roofs, garage floors and high-performance triple glazing are typical values.</p>
+ <p class="small dim after22">Sources: wall and loft U-values, <a href="https://bregroup.com/documents/d/bre-group/rdsap_2012_9-93">BRE RdSAP 2012 v9.93</a>. Most glazing and door U-values, <a href="https://bregroup.com/documents/d/bre-group/rdsap-10-specification-10-06-2025">BRE RdSAP 10</a>. Cold-day temperatures (colder than this for about 1% of hours), <a href="https://heatloadcalculator.mcscertified.com/docs/reference-sources/design-conditions">MCS, from CIBSE Guide A</a>. Building ages, <a href="https://www.gov.uk/government/statistics/council-tax-stock-of-properties-2026">Valuation Office council tax statistics, 2026</a>, matched to postcodes with the <a href="https://geoportal.statistics.gov.uk/">ONS postcode lookup</a>. Contains public sector information licensed under the <a href="https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/">Open Government Licence v3.0</a>, OS data © Crown copyright and database right, and Royal Mail data © Royal Mail copyright and database right. Draught levels, inner walls, insulated flat roofs, garage floors and high-performance triple glazing are typical values.</p>
 </section>
 </main>
 <footer class="band small"><p>Made by <a href="https://greeky.org/">Greeky</a>, along with some other small tools. The <a href="https://github.com/MisterZeus/btu-calculator">source code</a> is on GitHub.</p></footer>

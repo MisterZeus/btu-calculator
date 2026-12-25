@@ -51,3 +51,7 @@ footer{border-top:1px solid var(--line);color:var(--dim)}
 /* Explained terms (abbr-tips.js) */
 abbr[title]{text-decoration:underline dotted;text-decoration-thickness:1px;text-underline-offset:.15em;cursor:help}
 .abbr-tip{position:fixed;z-index:10;max-width:min(20rem,calc(100vw - 16px));padding:.5rem .7rem;border-radius:8px;background:#222;color:#fff;font-size:.85rem;font-weight:400;line-height:1.4;text-align:left;box-shadow:0 4px 16px rgba(0,0,0,.2)}
+/* Age by postcode */
+.pc{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin-top:4px}
+#pcOut{display:grid;gap:8px;margin-top:8px;font-size:15px}#pcOut:empty{display:none}
+#pcOut button{width:100%;text-align:start}
