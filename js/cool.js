@@ -24,25 +24,25 @@ const soaked=(hour,lat,face)=>{let t=0;for(let i=0;i<6;i++)t+=sun(hour-i/2,lat,f
 const outside=(hour,top)=>top-5*(1-Math.cos((hour-14)*15*RAD));
 const moisture=t=>.5*.622*6.112*Math.exp(17.62*t/(243.12+t))/1013.25*1000; // g/kg at half humidity
 
-// Which way each wall faces. Going clockwise from above, the walls run A, D, C, B.
-export function facing(s){
- const turn=['A','D','C','B'],first=turn.indexOf(WALLS.find(w=>s['w'+w]==='out')||'A'),o={};
- turn.forEach((w,i)=>o[w]=(+s.face+90*(i-first)+360)%360);return o;
-}
+// Which way each wall faces, in degrees from north. Wall A faces s.turn, and going clockwise from
+// above the walls run A, D, C, B. turnFor gives the s.turn that makes wall w face a given way.
+const ROUND=['A','D','C','B'];
+export const facing=s=>Object.fromEntries(ROUND.map((w,i)=>[w,(+s.turn+90*i)%360]));
+export const turnFor=(w,face)=>String((+face-90*ROUND.indexOf(w)+360)%360);
 export function cool(s,kw=1,kv=1,ks=1){
  const base=calc(s),{U,area}=base,lat=CITIES[s.city]?.[1]||53,face=facing(s),damp=Math.max(0,10-moisture(s.Tc));
- const flow=(s.ach*area.floor*s.H*kv+(s.chim?80:0)),win=base.win*.7*.9*GAIN[s.glass]*s.shade*ks,windowWall=WALLS.find(w=>s['w'+w]==='out');
+ const flow=(s.ach*area.floor*s.H*kv+(s.chim?80:0)),letIn=.7*.9*GAIN[s.glass]*s.shade*ks;
  let best;
  for(let hour=5;hour<=21;hour+=.5){
   const To=outside(hour,s.Th),dT=Math.max(0,To-s.Tc),warm=(q,soak)=>Math.max(0,To+q*soak*.04-s.Tc); // sun-warmed outer surfaces
-  const roof=warm(soaked(hour,lat,null),s.ceil==='2.30'||s.ceil==='0.35'?.8:.4),q={};let walls=0;
-  for(const w of WALLS)if(s['w'+w]==='out'){q[w]=U.wall*warm(soaked(hour,lat,face[w]),.6);walls+=q[w]*base.wallNet[w]*kw}
+  const roof=warm(soaked(hour,lat,null),s.ceil==='2.30'||s.ceil==='0.35'?.8:.4),q={};let walls=0,through=0;
+  for(const w of WALLS)if(s['w'+w]==='out'){q[w]=U.wall*warm(soaked(hour,lat,face[w]),.6);walls+=q[w]*base.wallNet[w]*kw;
+    const sunny=letIn*soaked(hour,lat,face[w]);through+=sunny*base.wins[w];q['win'+w]=sunny+s.glass*dT}
    else if(s['w'+w]==='cold')q[w]=.85*dT;
-  const through=windowWall?soaked(hour,lat,face[windowWall]):0;
-  const p={sun:win*through,windows:base.win*s.glass*dT,walls,doors:area.door*U.door*dT,inner:area.cold*.85*dT,ceil:area.floor*U.ceil*roof,floor:s.floor==='over'?area.floor*U.floor*dT:0,joins:area.joins*dT,air:.33*flow*dT,damp:.83*flow*damp,people:115*s.people,kit:+s.kit};
+  const p={sun:through,windows:base.win*s.glass*dT,walls,doors:area.door*U.door*dT,inner:area.cold*.85*dT,ceil:area.floor*U.ceil*roof,floor:s.floor==='over'?area.floor*U.floor*dT:0,joins:area.joins*dT,air:.33*flow*dT,damp:.83*flow*damp,people:115*s.people,kit:+s.kit};
   const total=Object.values(p).reduce((a,b)=>a+b,0);
   if(!best||total>best.total){
-   if(base.win)q.win=(p.sun+p.windows)/base.win;q.ceil=U.ceil*roof;q.floor=s.floor==='over'?U.floor*dT:0;
+   q.ceil=U.ceil*roof;q.floor=s.floor==='over'?U.floor*dT:0;
    best={...base,p,total,flux:q,To,clock:hour+1.25,hose:HOSE*(.33*dT+.83*damp)};
   }
  }

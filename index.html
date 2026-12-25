@@ -81,12 +81,19 @@
    <label class="w">Known wall U-value, if you have one<input id="Uw" type="number" inputmode="decimal" step="any" placeholder="Leave blank to use the wall type"></label>
   </div></fieldset>
   <fieldset><legend>Windows and doors</legend><div class="g">
-   <label class="w"><span>Total window area <i data-u="m²"></i></span><input id="Aw" type="number" inputmode="decimal" step="any"></label>
+   <div id="winA" class="w win"><label><span>Wall A windows <i data-u="m²"></i></span><input id="gA" type="number" inputmode="decimal" step="any"></label>
+    <label class="cool">Wall A faces<select id="fA"></select></label></div>
+   <div id="winB" class="w win"><label><span>Wall B windows <i data-u="m²"></i></span><input id="gB" type="number" inputmode="decimal" step="any"></label>
+    <label class="cool">Wall B faces<select id="fB"></select></label></div>
+   <div id="winC" class="w win"><label><span>Wall C windows <i data-u="m²"></i></span><input id="gC" type="number" inputmode="decimal" step="any"></label>
+    <label class="cool">Wall C faces<select id="fC"></select></label></div>
+   <div id="winD" class="w win"><label><span>Wall D windows <i data-u="m²"></i></span><input id="gD" type="number" inputmode="decimal" step="any"></label>
+    <label class="cool">Wall D faces<select id="fD"></select></label></div>
+   <p id="noWin" class="w small dim" hidden>Set a wall to “Outside” to give it windows.</p>
    <label class="w">Glazing<select id="glass"></select></label>
-   <label class="w cool">Windows face<select id="face"></select></label>
    <label class="w cool">Sunshade in use<select id="shade"></select></label>
    <label class="w">Outside doors in this room<select id="doors"><option>0<option>1<option>2</select></label>
-  </div><p class="small dim after8">Count patio and glazed doors as window area.</p></fieldset>
+  </div><p class="small dim after8">Enter the total area on each outside wall. Count patio and glazed doors as windows.</p></fieldset>
   <fieldset><legend>Above, below and draughts</legend><div class="g">
    <label class="w">Above the ceiling<select id="ceil"></select></label>
    <label class="w">Below the floor<select id="floor"></select></label>

@@ -2,20 +2,24 @@
 import {OPT,CITIES,WS,BASE,EFF,WALLS,PRE,NAME,calc,upgrades} from './heat.js';
 import {parsePostcode,elsewhere,nearby} from './age.js';
 import {readEPC} from './epc.js';
-import {cool,coolUpgrades,COOLNAME,FACES,SHADES,EER} from './cool.js';
+import {cool,coolUpgrades,COOLNAME,FACES,SHADES,EER,facing,turnFor} from './cool.js';
 import {draw} from './room.js';
-import {roomOnly,loadRooms,saveRooms} from './rooms.js';
+import {roomOnly,upToDate,loadRooms,saveRooms} from './rooms.js';
 import {initAbbrTips} from './abbr-tips.js';
 
-const $=i=>document.getElementById(i),K=3.412,FT=3.28084,LEN=['L','W','H'];
+const $=i=>document.getElementById(i),K=3.412,FT=3.28084,LEN=['L','W','H'],AREA=['gA','gB','gC','gD'];
 let S={...BASE},rooms=loadRooms();
-Object.assign(OPT,{face:FACES,shade:SHADES,ac:[['split','Fixed split unit'],['hose','Portable with one hose']]});
+Object.assign(OPT,{shade:SHADES,ac:[['split','Fixed split unit'],['hose','Portable with one hose']]});
 const n0=x=>Math.round(x).toLocaleString('en-GB'),btu=w=>(Math.round(w*K/10)*10).toLocaleString('en-GB');
 const bars=(a,max,tot)=>a.map(([n,w])=>`<div class="b"><b>${n}</b><span>${btu(w)} BTU/h, ${n0(100*w/tot)}%</span><i data-pc="${Math.max(0,100*w/max)}"></i></div>`).join('');
 const time=h=>{const m=Math.round(h*2)*30,c=Math.floor(m/60);return`${c%12||12}${m%60?':30':''}${c<12?'am':'pm'}`};
 function render(){
  document.body.dataset.mode=S.mode;
  document.querySelectorAll('[data-m]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===S.mode));
+ // A window row for each outside wall. Turning one wall turns them all.
+ const face=facing(S);let any=false;
+ for(const w of WALLS){const out=S['w'+w]==='out';$('win'+w).hidden=!out;any||=out;$('f'+w).value=face[w]}
+ $('noWin').hidden=any;
  (S.mode==='cool'?renderCool:renderHeat)();
  // The security policy forbids style attributes in HTML, so widths are set from here.
  document.querySelectorAll('[data-pc]').forEach(e=>e.style.width=e.dataset.pc+'%');
@@ -23,7 +27,7 @@ function render(){
  try{localStorage.setItem('room-heat',JSON.stringify(S))}catch{}
 }
 const boxes=a=>a.map(([a,b])=>`<div><strong>${a}</strong>${b}</div>`).join('');
-const TOOBIG='The windows and doors are bigger than the outside walls, so they’ve been limited to fit. Check their size, or which walls are outside.';
+const TOOBIG='The windows and doors don’t fit in the outside walls, so they’ve been made smaller. Check their size, or which walls are outside.';
 function results(t,p,u){
  $('big').innerHTML=btu(t)+'<small>BTU/h</small>';$('dock').textContent=`${S.mode==='cool'?'Cooling':'Heating'}: ${btu(t)} BTU/h · ${n0(t)} W`;
  $('loss').innerHTML=bars(p,p[0]?.[1]||1,t||1)||'<p>Nothing to show.</p>';
@@ -65,15 +69,16 @@ function renderHeat(){
 const show=()=>{ // write the state into the controls
  for(const k in BASE){const e=$(k);if(!e)continue;e.removeAttribute('aria-invalid');
   if(e.type==='checkbox')e.checked=S[k];
-  else e.value=S.ft&&LEN.includes(k)?+(S[k]*FT).toFixed(2):S.ft&&k==='Aw'?+(S[k]*FT*FT).toFixed(1):S[k]}
+  else e.value=S.ft&&LEN.includes(k)?+(S[k]*FT).toFixed(2):S.ft&&AREA.includes(k)?+(S[k]*FT*FT).toFixed(1):S[k]}
  document.querySelectorAll('[data-u]').forEach(e=>e.textContent=`(${S.ft?e.dataset.u.replace('m','ft'):e.dataset.u})`);
  $('units').setAttribute('aria-pressed',S.ft);
 };
-const LIM={Tc:[16,30],Th:[20,45],people:[0,30],kit:[0,10000],pe:[0,500],L:[1,30],W:[1,30],H:[1.5,8],Ti:[5,30],To:[-30,30],Aw:[0,100],Uw:[.05,5],price:[0,500],hrs:[0,24],drop:[0,20],warm:[.25,24]};
+const LIM={Tc:[16,30],Th:[20,45],people:[0,30],kit:[0,10000],pe:[0,500],L:[1,30],W:[1,30],H:[1.5,8],Ti:[5,30],To:[-30,30],gA:[0,100],gB:[0,100],gC:[0,100],gD:[0,100],Uw:[.05,5],price:[0,500],hrs:[0,24],drop:[0,20],warm:[.25,24]};
 function change(e){
- const k=e.target.id;if(!(k in BASE))return;
+ const k=e.target.id;if(/^f[A-D]$/.test(k)){S.turn=turnFor(k[1],e.target.value);return render()}
+ if(!(k in BASE))return;
  let v=e.target.type==='checkbox'?e.target.checked:e.target.value;
- if(LIM[k]&&!(k==='Uw'&&v==='')){v=v===''?NaN:+v;if(S.ft)v/=LEN.includes(k)?FT:k==='Aw'?FT*FT:1;
+ if(LIM[k]&&!(k==='Uw'&&v==='')){v=v===''?NaN:+v;if(S.ft)v/=LEN.includes(k)?FT:AREA.includes(k)?FT*FT:1;
   const bad=!(v>=LIM[k][0]&&v<=LIM[k][1]);e.target.setAttribute('aria-invalid',bad);if(bad)return}
  S[k]=v;
  if(k==='city'&&v){S.To=CITIES[v][0];$('To').value=S.To;$('To').removeAttribute('aria-invalid')}
@@ -82,9 +87,10 @@ function change(e){
  render();
 }
 // Only settings this version knows, of the right kind, are taken from storage
-function fit(o){const r={};for(const k in BASE)if(typeof o[k]===typeof BASE[k]||k==='Uw'&&typeof o[k]==='number')r[k]=o[k];if(r.city&&!CITIES[r.city])r.city='';return r}
+function fit(o){o=upToDate(o);const r={};for(const k in BASE)if(typeof o[k]===typeof BASE[k]||k==='Uw'&&typeof o[k]==='number')r[k]=o[k];if(r.city&&!CITIES[r.city])r.city='';return r}
 // set up
 for(const k in OPT)$(k).innerHTML=OPT[k].map(([v,t])=>`<option value="${v}">${t}</option>`).join('');
+for(const w of WALLS)$('f'+w).innerHTML=FACES.map(([v,t])=>`<option value="${v}">${t}</option>`).join('');
 document.querySelectorAll('.ws').forEach(e=>e.innerHTML=WS.map(([v,t])=>`<option value="${v}">${t}</option>`).join(''));
 $('presets').innerHTML=Object.keys(PRE).map(k=>`<button data-p="${k}">${k}</button>`).join('');
 $('presets').onclick=e=>{const k=e.target.dataset.p;if(k){S={...S,...roomOnly({...BASE,...PRE[k]})};show();render()}};

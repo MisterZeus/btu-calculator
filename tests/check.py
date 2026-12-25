@@ -52,7 +52,7 @@ with sync_playwright() as p:
     page.wait_for_function("document.getElementById('big').textContent")
 
     # A room worked out by hand: 0.55 x 17.6 x 20, 2.8 x 2.4 x 20, 0.15 x 20 x 20 and 0.33 x 40 x 20 watts
-    for k, v in dict(L=4, W=4, H=2.5, Ti=21, To=1, Aw=2.4, Uw=.55).items():
+    for k, v in dict(L=4, W=4, H=2.5, Ti=21, To=1, gD=2.4, Uw=.55).items():
         page.fill('#' + k, str(v))
     for k, v in dict(wA='out', wB='heat', wC='heat', wD='out', glass='2.8', ceil='0', floor='heated', ach='1').items():
         page.select_option('#' + k, v)
@@ -102,6 +102,11 @@ with sync_playwright() as p:
     page.locator('#pic [data-w=C]').dispatch_event('click')
     assert page.input_value('#wC') == 'cold'
 
+    # Rooms saved before each wall had its own windows
+    old = page.evaluate("""async () => { const {upToDate} = await import('./js/rooms.js'), {facing} = await import('./js/cool.js');
+        const o = upToDate({wA: 'heat', wB: 'heat', wC: 'out', wD: 'out', Aw: 1.8, face: '225'}); return [o.gC, o.gD, facing(o).C, facing(o).D] }""")
+    assert old == [1.8, 0, 225, 135], old
+
     # Every city sets its temperature, and one saved by an older version is let go without changing it
     names = page.eval_on_selector_all('#city option', 'o => o.map(x => x.value).filter(Boolean)')
     assert len(names) == 32 and names == sorted(names)
@@ -130,15 +135,27 @@ with sync_playwright() as p:
     shaded = watts()
     page.fill('#people', '3')
     assert shaded < bare and abs(watts() - shaded - 115) <= 1   # one more person is 115 W
-    page.fill('#Aw', '0')
+    page.fill('#gD', '0')
     page.fill('#kit', '1000')
     busy = watts()
     page.fill('#kit', '0')
     assert abs(busy - watts() - 1000) <= 1
-    # Whichever wall is outside, the window faces the way chosen
-    turned = page.evaluate("""async () => { const {facing} = await import('./js/cool.js'), {BASE} = await import('./js/heat.js');
-        return [facing(BASE), facing({...BASE, wA: 'out', face: '90'})] }""")
-    assert turned[0]['D'] == 180 and turned[0]['C'] == 270 and turned[1]['A'] == 90 and turned[1]['D'] == 180, turned
+    # Turning one wall turns them all: from above, clockwise, they run A, D, C, B
+    page.select_option('#wA', 'out')
+    page.select_option('#fA', '45')
+    assert page.input_value('#fD') == '135' and not page.is_visible('#winB')
+    page.select_option('#fD', '180')
+    assert page.input_value('#fA') == '90'
+
+    # Windows on two walls: each lets in its own sun, and heating doesn't mind which wall they're on
+    two = page.evaluate("""async () => { const {cool, sun} = await import('./js/cool.js'), {calc, BASE} = await import('./js/heat.js');
+        const room = {...BASE, L: 4, W: 4, wA: 'out', turn: '90', people: 0, kit: 0}, at = o => ({...room, ...o});
+        const [d, a, both] = [{gA: 0, gD: 2}, {gA: 2, gD: 0}, {gA: 1, gD: 1}].map(at);
+        return {heat: [d, a, both].map(s => calc(s).total), clock: [d, a, both].map(s => cool(s).clock),
+                parts: cool(both).p.sun, over: calc(at({gA: 11, gD: 0})).over, fits: calc(at({gA: 6, gD: 6})).over} }""")
+    assert max(two['heat']) - min(two['heat']) < .001, two
+    assert two['clock'][1] < two['clock'][0], two   # an east window peaks before a south one
+    assert two['over'] and not two['fits'], two     # each wall has 10 m2 of room
 
     # Rooms are saved, added up and kept, and a name can't be markup
     page.click('[data-m=heat]')
