@@ -248,7 +248,7 @@ with sync_playwright() as p:
     page.click('text=New-build bedroom')
     for name in ('<b>Den</b>', 'Study', 'study'):
         page.fill('#roomName', name)
-        page.click('text=Add room')
+        page.click('#roomForm button')
     one = int(page.inner_text('#rooms li span >> nth=0').split(' ')[0].replace(',', ''))
     assert page.locator('#rooms li').count() == 2 and page.inner_text('#rooms b >> nth=0') == '<b>Den</b>'
     page.click('text=1930s semi, living room')
@@ -271,7 +271,7 @@ with sync_playwright() as p:
     page.fill('#L', '3')
     page.click('[aria-label="Remove <b>Den</b>"]')
     page.fill('#roomName', 'Kitchen')
-    page.click('text=Add room')
+    page.click('#roomForm button')
     give = lambda data: page.set_input_files('#file', {'name': 'x.json', 'mimeType': 'application/json', 'buffer': data})
     give(saved)
     page.wait_for_function("() => document.getElementById('fileSaid').textContent.includes('It had 1 room.')")
